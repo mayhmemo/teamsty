@@ -89,6 +89,21 @@ describe('teamsty ipc', () => {
     assert.deepStrictEqual(await invoke('teamsty:themes:add-url', 'https://e.com/good.css'), { ok: true });
   });
 
+  it('erro sem código vira { ok:false, code:"io" } sem caminho no log', async (t) => {
+    const logged = [];
+    t.mock.method(console, 'error', (...args) => logged.push(args.map(String).join(' ')));
+    service.importFile = () => { throw Object.assign(new Error("EACCES: permission denied, copyfile '/home/fulano/x.css'"), { code: undefined }); };
+    dialogResult = { canceled: false, filePaths: ['/home/fulano/x.css'] };
+    assert.deepStrictEqual(await invoke('teamsty:themes:import-file'), { ok: false, code: 'io' });
+    assert.ok(!logged.join('\n').includes('fulano'));
+  });
+
+  it('remove-url recusa id fora do formato url:', async () => {
+    await assert.rejects(async () => invoke('teamsty:themes:remove-url', 'url:x/../../etc'), TypeError);
+    await assert.rejects(async () => invoke('teamsty:themes:refresh-url', 'file:a.css'), TypeError);
+    assert.deepStrictEqual(calls, []);
+  });
+
   it('import-file cancelado não chama importFile', async () => {
     assert.deepStrictEqual(await invoke('teamsty:themes:import-file'), { ok: false, code: 'canceled' });
     assert.ok(!calls.some(([name]) => name === 'importFile'));

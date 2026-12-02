@@ -104,6 +104,43 @@ describe('teamsty theme service', () => {
     assert.ok(changed >= 2);
   });
 
+  it('move usa a posição visível mesmo com id fantasma em enabled', () => {
+    writeTheme('a.css', '.a{}');
+    writeTheme('b.css', '.b{}');
+    store = memoryStore({ themes: { enabled: ['file:a.css', 'file:ghost.css', 'file:b.css'], urls: [] } });
+    const svc = make();
+    svc.move('file:a.css', 1);
+    assert.deepStrictEqual(svc.list().filter((t) => t.enabled).map((t) => t.id), ['file:b.css', 'file:a.css']);
+    svc.move('file:a.css', 0);
+    assert.deepStrictEqual(svc.list().filter((t) => t.enabled).map((t) => t.id), ['file:a.css', 'file:b.css']);
+    assert.ok(store.data.themes.enabled.includes('file:ghost.css'));
+  });
+
+  it('@import de qualquer tema ou do QuickCSS vai para o topo', () => {
+    writeTheme('a.css', '.a{}');
+    writeTheme('b.css', '@import url("https://fonts.example/b.css");\n.b{}');
+    const svc = make();
+    svc.setEnabled('file:a.css', true);
+    svc.setEnabled('file:b.css', true);
+    svc.setQuickCss("@import 'https://q.example/q.css';\n.q{}");
+    const css = last();
+    assert.ok(css.startsWith('@import url("https://fonts.example/b.css");\n@import \'https://q.example/q.css\';\n'), css);
+    assert.strictEqual(css.match(/@import/g).length, 2);
+    assert.ok(css.indexOf('.a{}') < css.indexOf('.b{}'));
+  });
+
+  it('injector que falha não derruba o serviço', (t) => {
+    t.mock.method(console, 'warn', () => {});
+    writeTheme('a.css', '.a{}');
+    injector.setCss = () => { throw new Error('boom'); };
+    try {
+      const svc = make();
+      assert.doesNotThrow(() => svc.setEnabled('file:a.css', true));
+    } finally {
+      injector.setCss = (css) => injected.push(css);
+    }
+  });
+
   it('setQuickCss reaplica', () => {
     const svc = make();
     svc.setQuickCss('body{color:red}');

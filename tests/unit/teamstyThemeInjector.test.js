@@ -91,6 +91,32 @@ describe('teamsty theme injector', () => {
     assert.deepEqual([...wc.active.values()], ['a{}']);
   });
 
+  it('did-finish-load logo após aplicar não deixa CSS duplicado', async () => {
+    await injector.attachFrame(wc.mainFrame, { isMainFrame: true });
+    await injector.setCss('a{}');
+    wc.emit('did-finish-load');
+    await injector.idle();
+    await injector.setCss('');
+    assert.deepEqual([...wc.active.values()], []);
+  });
+
+  it('falha síncrona no insertCSS não trava as próximas atualizações', async (t) => {
+    t.mock.method(console, 'debug', () => {});
+    await injector.attachFrame(wc.mainFrame, { isMainFrame: true });
+    const insert = wc.insertCSS;
+    wc.insertCSS = () => { throw new Error('Object has been destroyed'); };
+    await assert.doesNotReject(injector.setCss('a{}'));
+    wc.insertCSS = insert;
+    await injector.setCss('b{}');
+    assert.deepEqual([...wc.active.values()], ['b{}']);
+  });
+
+  it('setCss não lança quando o webContents some no meio', async () => {
+    await injector.attachFrame(wc.mainFrame, { isMainFrame: true });
+    Object.defineProperty(wc, 'mainFrame', { get() { throw new Error('destroyed'); } });
+    assert.doesNotThrow(() => injector.setCss('a{}'));
+  });
+
   it('webContents destruído sai do registro', async () => {
     await injector.attachFrame(wc.mainFrame, { isMainFrame: true });
     assert.equal(injector.size(), 1);

@@ -90,6 +90,26 @@ describe('teamsty remote themes', () => {
     assert.ok(fs.existsSync(cacheFileFor(cacheDir, id)));
   });
 
+  it('servidor que não responde expira como timeout', async () => {
+    const hang = (url, { signal } = {}) => new Promise((_, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason));
+    });
+    const slow = createRemoteThemes({ store, cacheDir, fetch: hang, timeoutMs: 50 });
+    await rejects(slow.add('https://example.com/lento.css'), 'timeout');
+  });
+
+  it('remove ignora id desconhecido e não apaga fora do cache', () => {
+    const victim = path.join(path.dirname(cacheDir), `${path.basename(cacheDir)}-victim.css`);
+    fs.writeFileSync(victim, 'x');
+    const id = `url:x/../../${path.basename(cacheDir)}-victim`;
+    try {
+      remote.remove(id);
+      assert.equal(fs.existsSync(victim), true);
+    } finally {
+      fs.rmSync(victim, { force: true });
+    }
+  });
+
   it('falha de rede vira network', async () => {
     responses.set('https://example.com/x.css', new TypeError('fetch failed'));
     await rejects(remote.add('https://example.com/x.css'), 'network');

@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const { cacheFileFor, MAX_THEME_BYTES } = require("./sources");
 
 const MAX_REDIRECTS = 3;
+const TIMEOUT_MS = 15000;
 const CSS_TYPES = ["text/css", "text/plain"];
 
 function fail(code, message) {
@@ -26,18 +27,25 @@ function parseHttps(url) {
   return parsed;
 }
 
-function createRemoteThemes({ store, cacheDir, fetch }) {
+function createRemoteThemes({ store, cacheDir, fetch, timeoutMs = TIMEOUT_MS }) {
   const state = () => ({ enabled: [], urls: [], ...store.get("themes", {}) });
   const save = (next) => store.set("themes", next);
 
+  // One deadline covers every redirect hop and the body, so a server that
+  // never answers (or trickles) fails with "timeout" instead of hanging.
   async function download(url) {
+    const signal = AbortSignal.timeout(timeoutMs);
+    const lost = () => (signal.aborted ? fail("timeout", "Download timed out") : fail("network", "Download failed"));
     let current = parseHttps(url).href;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       let response;
       try {
-        response = await fetch(current, { redirect: "manual" });
+        response = await Promise.race([
+          fetch(current, { redirect: "manual", signal }),
+          new Promise((_, reject) => signal.addEventListener("abort", reject, { once: true })),
+        ]);
       } catch {
-        throw fail("network", "Download failed");
+        throw lost();
       }
       if (response.status >= 300 && response.status < 400 && response.headers.get("location")) {
         current = parseHttps(new URL(response.headers.get("location"), current).href).href;
@@ -46,7 +54,15 @@ function createRemoteThemes({ store, cacheDir, fetch }) {
       if (response.status !== 200) throw fail("http-error", `HTTP ${response.status}`);
       const type = (response.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
       if (Number(response.headers.get("content-length")) > MAX_THEME_BYTES) throw fail("too-large", "Theme is larger than 2 MB");
-      const text = await response.text();
+      let text;
+      try {
+        text = await Promise.race([
+          response.text(),
+          new Promise((_, reject) => signal.addEventListener("abort", reject, { once: true })),
+        ]);
+      } catch {
+        throw lost();
+      }
       if (Buffer.byteLength(text) > MAX_THEME_BYTES) throw fail("too-large", "Theme is larger than 2 MB");
       if ((type && !CSS_TYPES.includes(type)) || text.trimStart().startsWith("<")) throw fail("not-css", "Not a CSS file");
       return text;
@@ -80,6 +96,7 @@ function createRemoteThemes({ store, cacheDir, fetch }) {
     },
     remove(id) {
       const next = state();
+      if (!next.urls.some((u) => u.id === id)) return; // the id builds a file path: only known ones
       next.urls = next.urls.filter((u) => u.id !== id);
       next.enabled = next.enabled.filter((e) => e !== id);
       save(next);

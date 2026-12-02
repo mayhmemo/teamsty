@@ -11,6 +11,7 @@ const { createThemeState } = require("./state");
 const { createRemoteThemes } = require("./remote");
 
 const DEBOUNCE_MS = 200;
+const IMPORT_RE = /^[ \t]*@import\s[^;]*;[ \t]*(?:\r?\n)?/gm;
 const QUICKCSS_FILE = "quickcss.css";
 
 let injector = null;
@@ -80,12 +81,28 @@ function createThemeService({ store, userData, configPath, fetch, injector: targ
       .map((t) => [t.id, readCss(t.cssPath)])
       .filter(([, css]) => css != null);
     parts.push(["quickcss", getQuickCss()]);
-    return parts.map(([id, css]) => `\n/* teamsty: ${id} */\n${css}`).join("");
+    // @import only works before every other rule, so imports from all themes
+    // and QuickCSS move to the top of the one composed sheet, in order.
+    const imports = [];
+    const body = parts
+      .map(([id, css]) => {
+        const rest = css.replace(IMPORT_RE, (line) => {
+          imports.push(line.trim());
+          return "";
+        });
+        return `\n/* teamsty: ${id} */\n${rest}`;
+      })
+      .join("");
+    return imports.length ? `${imports.join("\n")}\n${body}` : body;
   }
 
   function apply() {
     if (closed) return;
-    target.setCss(compose());
+    try {
+      target.setCss(compose());
+    } catch (err) {
+      console.warn("[teamsty] Could not apply themes:", err?.name);
+    }
     events.emit("changed");
   }
 
@@ -126,8 +143,16 @@ function createThemeService({ store, userData, configPath, fetch, injector: targ
       state.setEnabled(id, Boolean(on));
       apply();
     },
+    // toIndex is a position in the visible list; enabled may also hold ids of
+    // themes that are gone for now, so the move is anchored on a visible id.
     move(id, toIndex) {
-      state.move(id, toIndex);
+      const visible = list().filter((t) => t.enabled).map((t) => t.id);
+      if (!visible.includes(id)) return;
+      const others = visible.filter((v) => v !== id);
+      const target = Math.max(0, Math.min(toIndex, others.length));
+      const raw = state.enabled().filter((e) => e !== id);
+      const rawIndex = target < others.length ? raw.indexOf(others[target]) : raw.indexOf(others.at(-1)) + 1;
+      state.move(id, rawIndex);
       apply();
     },
     async addUrl(url) {

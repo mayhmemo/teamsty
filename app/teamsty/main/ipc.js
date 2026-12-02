@@ -21,16 +21,21 @@ function expect(ok, what) {
 }
 
 const isString = (v) => typeof v === "string";
+const isUrlId = (v) => isString(v) && /^url:[0-9a-f]{12}$/.test(v);
 
-// Known failures (a code from the service) come back as data the UI can show;
-// anything else stays an error.
+// Known failures (a code from the service) come back as data the UI can show.
+// Anything else (usually file system errors, whose messages carry user paths)
+// is logged by name only and reported as "io".
+const KNOWN_CODES = new Set(["invalid-url", "http-error", "too-large", "not-css", "network", "timeout"]);
+
 async function outcome(run) {
   try {
     await run();
     return { ok: true };
   } catch (error) {
-    if (isString(error?.code)) return { ok: false, code: error.code };
-    throw error;
+    if (KNOWN_CODES.has(error?.code)) return { ok: false, code: error.code };
+    console.error(`[teamsty] Theme operation failed (${error?.name ?? typeof error}${isString(error?.code) ? ` ${error.code}` : ""})`);
+    return { ok: false, code: "io" };
   }
 }
 
@@ -52,11 +57,11 @@ function registerIpc({ ipcMain, service, about, shell, dialog, getWindow }) {
       return outcome(() => service.addUrl(url));
     },
     "teamsty:themes:refresh-url": (id) => {
-      expect(isString(id), "id");
+      expect(isUrlId(id), "id");
       return outcome(() => service.refreshUrl(id));
     },
     "teamsty:themes:remove-url": (id) => {
-      expect(isString(id), "id");
+      expect(isUrlId(id), "id");
       service.removeUrl(id);
     },
     "teamsty:themes:import-file": async () => {

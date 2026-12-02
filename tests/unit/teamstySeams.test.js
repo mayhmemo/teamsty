@@ -64,6 +64,21 @@ describe('teamsty seams', () => {
       }
     });
 
+    it('guard não registra mensagem com caminho do usuário', () => {
+      const hooks = require('../../app/teamsty/main/hooks');
+      const logged = [];
+      const error = console.error;
+      console.error = (...args) => logged.push(args.map((a) => (a instanceof Error ? a.stack : String(a))).join(' '));
+      try {
+        hooks.teamstyMainInit({ app: { getPath() { throw Object.assign(new Error("ENOENT '/home/fulano/.config'"), { code: 'ENOENT' }); } }, ipcMain: {}, config: {} });
+      } finally {
+        console.error = error;
+      }
+      assert.equal(logged.length, 1);
+      assert.ok(!logged[0].includes('fulano'), logged[0]);
+      assert.ok(logged[0].includes('ENOENT'));
+    });
+
     it('teamstyOpenWindow não lança fora do Electron', () => {
       const hooks = require('../../app/teamsty/main/hooks');
       const error = console.error;

@@ -2,11 +2,18 @@
 // Each one swallows and logs its own errors so a Teamsty bug never breaks
 // the upstream flow around the hook. Modules are required lazily: the
 // preload and the main process load different halves.
+// Only the error's name and code are logged: messages and stacks can carry
+// user paths (AGENTS.md).
+function describe(err) {
+  const code = typeof err?.code === "string" ? ` ${err.code}` : "";
+  return `${err?.name ?? typeof err}${code}`;
+}
+
 function guard(name, fn) {
   try {
     fn();
   } catch (err) {
-    console.error(`[teamsty] ${name} failed:`, err);
+    console.error(`[teamsty] ${name} failed (${describe(err)})`);
   }
 }
 
@@ -21,7 +28,7 @@ function teamstyPageInit(config) {
 function teamstyFrameLoaded(webFrame, options) {
   guard("frame load", () => {
     const result = require("./frames").onFrameLoaded(webFrame, options);
-    result?.catch?.((err) => console.error("[teamsty] frame load failed:", err));
+    result?.catch?.((err) => console.error(`[teamsty] frame load failed (${describe(err)})`));
   });
 }
 

@@ -9,10 +9,13 @@ const ERROR_TEXT = {
   "not-css": "O link não parece ser um arquivo CSS",
   "too-large": "O tema passa de 2 MB",
   network: "Não foi possível baixar",
+  timeout: "O servidor demorou demais para responder",
+  io: "Não foi possível ler ou gravar o arquivo",
 };
 const IMPORT_ERROR_TEXT = {
   "not-css": "Escolha um arquivo .css",
   "too-large": "O tema passa de 2 MB",
+  io: "Não foi possível ler ou gravar o arquivo",
 };
 
 const $ = (id) => document.getElementById(id);

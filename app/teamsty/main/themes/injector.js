@@ -42,14 +42,18 @@ function createInjector({ fromFrame = defaultFromFrame } = {}) {
   function applyMain(wc) {
     const entry = entries.get(wc);
     if (!entry) return Promise.resolve();
-    entry.queue = entry.queue.then(async () => {
-      if (entry.key) {
-        const key = entry.key;
-        entry.key = null;
-        await wc.removeInsertedCSS(key).catch(() => {});
-      }
-      if (css) entry.key = await wc.insertCSS(css).catch(() => null);
-    });
+    // A failed step is logged and dropped, so the queue keeps serving later
+    // updates for this webContents.
+    entry.queue = entry.queue
+      .then(async () => {
+        if (entry.key) {
+          const key = entry.key;
+          entry.key = null;
+          await wc.removeInsertedCSS(key);
+        }
+        if (css) entry.key = await wc.insertCSS(css);
+      })
+      .catch((err) => console.debug("[teamsty] main frame CSS update skipped:", err?.name));
     return track(entry.queue);
   }
 
@@ -57,18 +61,17 @@ function createInjector({ fromFrame = defaultFromFrame } = {}) {
     return track(
       Promise.resolve()
         .then(() => webFrame.executeJavaScript(frameScript(css)))
-        .catch((err) => console.debug("[teamsty] frame CSS update skipped:", err?.message)),
+        .catch((err) => console.debug("[teamsty] frame CSS update skipped:", err?.name)),
     );
   }
 
   function register(wc) {
     if (entries.has(wc)) return;
     entries.set(wc, { key: null, queue: Promise.resolve() });
-    wc.on("did-finish-load", () => {
-      const entry = entries.get(wc);
-      if (entry) entry.key = null; // a new document has none of our CSS
-      applyMain(wc);
-    });
+    // Removing a key the new document never had is a harmless no-op, so the
+    // key is kept: dropping it here could orphan CSS from an apply that
+    // finished just before this event.
+    wc.on("did-finish-load", () => applyMain(wc));
     wc.once("destroyed", () => entries.delete(wc));
   }
 
@@ -84,8 +87,13 @@ function createInjector({ fromFrame = defaultFromFrame } = {}) {
       const work = [];
       for (const wc of entries.keys()) {
         work.push(applyMain(wc));
-        for (const frame of wc.mainFrame?.framesInSubtree ?? []) {
-          if (frame !== wc.mainFrame) work.push(applySub(frame));
+        try {
+          const main = wc.mainFrame;
+          for (const frame of main?.framesInSubtree ?? []) {
+            if (frame !== main) work.push(applySub(frame));
+          }
+        } catch (err) {
+          console.debug("[teamsty] frames unavailable:", err?.name); // webContents going away
         }
       }
       return Promise.all(work).then(() => {});
