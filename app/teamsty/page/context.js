@@ -79,6 +79,7 @@ function createPageContext(options) {
         throw Object.assign(new Error("Plugin call failed"), { code: typeof code === "string" ? code : "plugin-error" });
       },
       on(event, fn) {
+        if (disposed) return () => {};
         if (!eventListeners.has(event)) eventListeners.set(event, new Set());
         eventListeners.get(event).add(fn);
         return track(() => eventListeners.get(event)?.delete(fn));
@@ -87,11 +88,13 @@ function createPageContext(options) {
     settings: {
       get: () => ({ ...values }),
       onChange(fn) {
+        if (disposed) return () => {};
         settingsListeners.add(fn);
         return track(() => settingsListeners.delete(fn));
       },
     },
     injectCSS(css) {
+      if (disposed) return () => {};
       const style = document.createElement("style");
       style.setAttribute("data-teamsty-plugin", id);
       style.textContent = String(css);

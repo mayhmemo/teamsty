@@ -41,6 +41,19 @@ function normalize(entry) {
   };
 }
 
+const START_TIMEOUT_MS = 5000;
+
+// A plugin's start/stop that never settles must not hold up the others.
+function withTimeout(value, ms) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(value),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Plugin took too long")), ms);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 function callOwn(mod, name, ...args) {
   const fn = own(mod, name, null);
   return typeof fn === "function" ? fn.apply(mod, args) : undefined;
@@ -54,6 +67,7 @@ function createLoader(options) {
   const clearRequire = own(options, "clearRequire", defaultClearRequire);
   const readFile = own(options, "readFile");
   const realpath = own(options, "realpath");
+  const startTimeoutMs = own(options, "startTimeoutMs", START_TIMEOUT_MS);
   const running = new Map(); // id -> { plugin, page, mod }
   const failed = new Set(); // ids that failed to start
   const reported = new Set();
@@ -74,7 +88,7 @@ function createLoader(options) {
       if (file) {
         if (!insideDir(file, plugin.dir)) throw new Error("Plugin page outside its folder");
         mod = requireFn(file);
-        await callOwn(mod, "start", page.ctx);
+        await withTimeout(callOwn(mod, "start", page.ctx), startTimeoutMs);
       }
       running.set(plugin.id, { plugin, page, mod });
     } catch {
@@ -89,7 +103,7 @@ function createLoader(options) {
     if (!entry) return;
     running.delete(id);
     try {
-      await callOwn(entry.mod, "stop");
+      await withTimeout(callOwn(entry.mod, "stop"), startTimeoutMs);
     } catch {
       // stop errors do not block cleanup
     }

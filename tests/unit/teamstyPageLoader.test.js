@@ -59,6 +59,28 @@ describe('teamsty page loader', () => {
     assert.equal(sent.length, 2, 'não tenta de novo um plugin que já falhou');
   });
 
+  it('start que nunca termina falha por tempo e não trava os outros', async () => {
+    const observer = createSharedObserver({ document: dom.document, MutationObserver: dom.MutationObserver });
+    const slow = createLoader({
+      ipc,
+      document: dom.document,
+      observer,
+      requireFn: (file) => modules[file],
+      clearRequire: () => {},
+      startTimeoutMs: 20,
+    });
+    mod('a', { start: () => new Promise(() => {}) });
+    mod('b');
+    await slow.apply([p('a', { styles: ['.a{}'] }), p('b')]);
+    assert.deepEqual(sent, [['teamsty:page:error', 'a']]);
+    assert.ok(log.includes('start b'));
+    assert.equal(dom.document.querySelector('[data-teamsty-plugin="a"]'), null);
+    mod('c', { stop: () => new Promise(() => {}) });
+    await slow.apply([p('b'), p('c', { styles: ['.c{}'] })]);
+    await slow.apply([p('b')]);
+    assert.equal(dom.document.querySelector('[data-teamsty-plugin="c"]'), null, 'stop que trava não impede a limpeza');
+  });
+
   it('religar não duplica estilo', async () => {
     mod('a');
     const withStyle = p('a', { styles: ['.a{}'], page: null });

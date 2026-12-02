@@ -147,4 +147,15 @@ describe('teamsty page context', () => {
     assert.deepEqual(seen, []);
     assert.deepEqual(events, []);
   });
+
+  it('depois do dispose, injectCSS e native.on não deixam sobras', () => {
+    page.dispose();
+    const remove = page.ctx.injectCSS('.tarde{}');
+    assert.equal(dom.document.querySelector('[data-teamsty-plugin="alfa"]'), null);
+    assert.doesNotThrow(remove);
+    const events = [];
+    page.ctx.native.on('ping', (d) => events.push(d));
+    page.emit('ping', 1);
+    assert.deepEqual(events, []);
+  });
 });
