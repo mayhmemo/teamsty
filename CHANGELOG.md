@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.34.0](https://github.com/IsmaelMartinez/teams-for-linux/compare/v2.33.1...v2.34.0) (2026-12-02)
+
+
+### Features
+
+* **auth:** experimental browser backend for phone passkeys on Linux ([#3260](https://github.com/IsmaelMartinez/teams-for-linux/issues/3260)) ([f32a37c](https://github.com/IsmaelMartinez/teams-for-linux/commit/f32a37c5d2caa0c57339abf44f0f521805ba9f9e))
+* **dbus:** add ResetStatus to clear forced presence ([#3230](https://github.com/IsmaelMartinez/teams-for-linux/issues/3230)) ([b4d3e1e](https://github.com/IsmaelMartinez/teams-for-linux/commit/b4d3e1e80c828e42ba09fba4ba7b1d561b8b1f5d))
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn to 7.1.2 for GHSA-ghv9-86vm-4v8m ([#3298](https://github.com/IsmaelMartinez/teams-for-linux/issues/3298)) ([2b60b3a](https://github.com/IsmaelMartinez/teams-for-linux/commit/2b60b3a872ff5d30ffdf77846c0605bb420b070b))
+
+
+### Code Improvements
+
+* **security:** name every Teams and Microsoft host list in one module ([#3273](https://github.com/IsmaelMartinez/teams-for-linux/issues/3273)) ([c3ccc73](https://github.com/IsmaelMartinez/teams-for-linux/commit/c3ccc73f97f75dac5352927a018e413bd14568a1))
+
+
+### Documentation
+
+* **roadmap:** phone passkeys now work through the browser backend ([#3271](https://github.com/IsmaelMartinez/teams-for-linux/issues/3271)) ([26a156d](https://github.com/IsmaelMartinez/teams-for-linux/commit/26a156d756b866df7fa1b22c43becd854c778315))
+* **troubleshooting:** link browser extensions that open calendar meeting links in the app ([#3268](https://github.com/IsmaelMartinez/teams-for-linux/issues/3268)) ([dd92921](https://github.com/IsmaelMartinez/teams-for-linux/commit/dd92921a9f6d03e217d9107575b4ddb14465de3b))
+
+
+### CI/CD
+
+* **release:** attest release artifacts and pin the remaining actions ([#3272](https://github.com/IsmaelMartinez/teams-for-linux/issues/3272)) ([0cbdc5b](https://github.com/IsmaelMartinez/teams-for-linux/commit/0cbdc5b8513c79263ed678143c313cab01c9199c))
+
+
+### Maintenance
+
+* **deps-dev:** bump electron ([#3283](https://github.com/IsmaelMartinez/teams-for-linux/issues/3283)) ([df16d52](https://github.com/IsmaelMartinez/teams-for-linux/commit/df16d524656c90fd75bd4e1a87443bfe6861cd77))
+
 ## [2.33.1](https://github.com/IsmaelMartinez/teams-for-linux/compare/v2.33.0...v2.33.1) (2026-11-26)
 
 
