@@ -33,6 +33,7 @@
     "test:e2e": "playwright test",
     "test:authenticated": "playwright test --config playwright.authenticated.config.js",
     "teamsty:check": "node scripts/teamsty-check-hooks.mjs",
+    "teamsty:build-info": "node scripts/teamsty-build-info.mjs",
     "cross-distro": "cd tests/cross-distro && ./run.sh",
     "cross-distro:list": "cd tests/cross-distro && ./run.sh --list",
     "cross-distro:smoke": "cd tests/cross-distro && ./scripts/smoke-check.sh",
