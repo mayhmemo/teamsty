@@ -1081,6 +1081,9 @@ function onDidFrameFinishLoad(
 
   const wf = webFrameMain.fromId(frameProcessId, frameRoutingId);
   customCSS.onDidFrameFinishLoad(wf, config, appConfig.customCSSPath);
+  // TEAMSTY-HOOK: frames
+  require("../teamsty/main/hooks").teamstyFrameLoaded(wf, { profileId: null });
+  // TEAMSTY-HOOK-END
 }
 
 function restoreWindow() {

@@ -525,6 +525,10 @@ document.addEventListener('DOMContentLoaded', async (event) => {
     
     console.info(`Preload: ${successCount}/${modules.length} browser modules initialized successfully`);
 
+    // TEAMSTY-HOOK: preload
+    require("../teamsty/main/hooks").teamstyPageInit(config);
+    // TEAMSTY-HOOK-END
+
     try {
       const ActivityManager = require("./notifications/activityManager");
       new ActivityManager(ipcRenderer, config).start();

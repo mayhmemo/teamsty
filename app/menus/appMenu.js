@@ -4,7 +4,9 @@ const buildThemesMenu = require("./themesMenu");
 const themeIcon = require("./themeIcon");
 
 exports = module.exports = (Menus) => ({
-  label: "Teams for Linux",
+  // TEAMSTY-HOOK: identity-menu
+  label: require("../teamsty/identity").appName,
+  // TEAMSTY-HOOK-END
   submenu: [
     {
       label: "Open",

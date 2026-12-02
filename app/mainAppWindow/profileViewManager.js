@@ -573,6 +573,10 @@ class ProfileViewManager {
       }
       this.#onViewDidFinishLoad(view.webContents);
     });
+    // TEAMSTY-HOOK: profiles
+    view.webContents.on("did-frame-finish-load", (_event, isMainFrame, frameProcessId, frameRoutingId) =>
+      require("../teamsty/main/hooks").teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, { profileId }));
+    // TEAMSTY-HOOK-END
     // Only the active profile's title reaches the window (#3068).
     view.webContents.on("page-title-updated", (_event, title) => {
       if (this.#profilesManager.getActive()?.id === profileId) {

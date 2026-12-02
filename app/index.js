@@ -51,7 +51,9 @@ const isMac = os.platform() === "darwin";
 // existing installs would silently switch config directory.
 if (process.platform === "linux") {
   const userDataPath = app.getPath("userData");
-  app.setName("Teams for Linux");
+  // TEAMSTY-HOOK: identity-app
+  app.setName(require("./teamsty/identity").appName);
+  // TEAMSTY-HOOK-END
   app.setPath("userData", userDataPath);
 
   // The desktop-entry hint must be set unconditionally: Electron pre-sets
@@ -63,7 +65,9 @@ if (process.platform === "linux") {
   } else if (process.env.SNAP_INSTANCE_NAME) {
     app.setDesktopName(`${process.env.SNAP_INSTANCE_NAME}_teams-for-linux.desktop`);
   } else {
-    app.setDesktopName("teams-for-linux.desktop");
+    // TEAMSTY-HOOK: identity-desktop-name
+    app.setDesktopName(require("./teamsty/identity").desktopName);
+    // TEAMSTY-HOOK-END
   }
 }
 
@@ -232,11 +236,10 @@ if (isMac) {
   requestMediaAccess();
 }
 
-for (const protocolClient of PROTOCOL_SCHEMES) {
-  if (!app.isDefaultProtocolClient(protocolClient, process.execPath)) {
-    app.setAsDefaultProtocolClient(protocolClient, process.execPath);
-  }
-}
+// TEAMSTY-HOOK: protocols
+// Teamsty does not take msteams:// links over by default (spec 5.2).
+require("./teamsty/main/protocols").registerDefaultProtocolClients(app, PROTOCOL_SCHEMES, process.execPath);
+// TEAMSTY-HOOK-END
 
 if (gotTheLock) {
   app.on("second-instance", mainAppWindow.onAppSecondInstance);
@@ -788,6 +791,10 @@ async function handleAppReady() {
     });
 
     await mainAppWindow.onAppReady(appConfig, customBackground, screenSharingService, profilesManager);
+
+    // TEAMSTY-HOOK: main-init
+    require("./teamsty/main/hooks").teamstyMainInit({ app, ipcMain, config });
+    // TEAMSTY-HOOK-END
 
     // Flatpak only: record the background permission with the desktop portal
     // and set the Background Apps status line (issue #2815). No-op elsewhere.

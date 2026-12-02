@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Teamsty placeholder icon: Teams + Tasty, a mouth sticking its tongue out -->
+  <rect x="64" y="64" width="896" height="896" rx="220" fill="#6b4ce6"/>
+  <path d="M232 440 Q512 760 792 440 Q512 560 232 440 Z" fill="#2a1a5e"/>
+  <path d="M232 440 Q512 760 792 440" fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round"/>
+  <path d="M432 560 Q432 800 540 800 Q648 800 640 560 Z" fill="#ff6f91"/>
+  <path d="M536 600 L536 720" stroke="#e0476d" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="372" cy="330" r="46" fill="#ffffff"/>
+  <circle cx="652" cy="330" r="46" fill="#ffffff"/>
+</svg>

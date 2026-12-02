@@ -6,7 +6,9 @@ const path = require("node:path");
 // icon theme, never from the running window, so a custom icon only shows
 // there once a copy sits in the per-user hicolor theme under that name.
 const SIZES = [16, 22, 24, 32, 48, 64, 96, 128, 256, 512];
-const DEFAULT_NAME = "teams-for-linux";
+// TEAMSTY-HOOK: identity-icon
+const DEFAULT_NAME = require("../teamsty/identity").iconName;
+// TEAMSTY-HOOK-END
 const NAME_PATTERN = /^[\w.-]+$/;
 
 let bus = null;

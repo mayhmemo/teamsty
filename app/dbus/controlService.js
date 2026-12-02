@@ -1,4 +1,6 @@
-const DEFAULT_BUS_NAME = "com.github.IsmaelMartinez.teams_for_linux";
+// TEAMSTY-HOOK: identity-dbus
+const DEFAULT_BUS_NAME = require("../teamsty/identity").dbusName;
+// TEAMSTY-HOOK-END
 const OBJECT_PATH = "/com/github/IsmaelMartinez/teams_for_linux";
 const INTERFACE_NAME = `${DEFAULT_BUS_NAME}.Control`;
 const DO_NOT_QUEUE = 0x4;

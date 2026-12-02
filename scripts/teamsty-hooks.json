@@ -1,0 +1,200 @@
+{
+  "hooks": [
+    {
+      "name": "identity-app",
+      "file": "app/index.js"
+    },
+    {
+      "name": "identity-desktop-name",
+      "file": "app/index.js"
+    },
+    {
+      "name": "identity-etc",
+      "file": "app/config/index.js"
+    },
+    {
+      "name": "identity-etc-log",
+      "file": "app/config/index.js"
+    },
+    {
+      "name": "identity-etc-export",
+      "file": "app/config/index.js"
+    },
+    {
+      "name": "identity-idle-default",
+      "file": "app/config/options.js"
+    },
+    {
+      "name": "identity-mqtt",
+      "file": "app/config/options.js"
+    },
+    {
+      "name": "identity-idle",
+      "file": "app/idle/monitor.js"
+    },
+    {
+      "name": "identity-dbus",
+      "file": "app/dbus/controlService.js"
+    },
+    {
+      "name": "identity-desktop",
+      "file": "app/downloadManager/jobViewEmitter.js"
+    },
+    {
+      "name": "identity-jobview-name",
+      "file": "app/downloadManager/jobViewEmitter.js"
+    },
+    {
+      "name": "identity-menu",
+      "file": "app/menus/appMenu.js"
+    },
+    {
+      "name": "identity-title",
+      "file": "app/mainAppWindow/browserWindowManager.js"
+    },
+    {
+      "name": "identity-test-dbus",
+      "file": "tests/unit/dbusControlService.test.js"
+    },
+    {
+      "name": "identity-test-theme-menu",
+      "file": "tests/unit/themeSelectionFlow.test.js"
+    },
+    {
+      "name": "branding",
+      "file": "package.json",
+      "json": {
+        "name": "teamsty",
+        "productName": "Teamsty",
+        "build.appId": "io.github.mayhmemo.teamsty",
+        "build.linux.executableName": "teamsty",
+        "build.linux.publish.owner": "mayhmemo",
+        "build.linux.publish.repo": "teamsty",
+        "desktopName": "teamsty.desktop"
+      }
+    },
+    {
+      "name": "appdata-release-info",
+      "file": "scripts/generateReleaseInfo.js"
+    },
+    {
+      "name": "appdata-debian",
+      "file": "scripts/generateDebianChangelog.js"
+    },
+    {
+      "name": "main-init",
+      "file": "app/index.js"
+    },
+    {
+      "name": "preload",
+      "file": "app/browser/preload.js"
+    },
+    {
+      "name": "frames",
+      "file": "app/mainAppWindow/index.js"
+    },
+    {
+      "name": "profiles",
+      "file": "app/mainAppWindow/profileViewManager.js"
+    },
+    {
+      "name": "ipc",
+      "file": "app/security/ipcValidator.js"
+    },
+    {
+      "name": "identity-icon",
+      "file": "app/menus/themeIcon.js"
+    },
+    {
+      "name": "identity-test-theme-icon",
+      "file": "tests/unit/themeIcon.test.js"
+    },
+    {
+      "name": "protocols",
+      "file": "app/index.js"
+    }
+  ],
+  "literals": {
+    "pattern": "teams-for-linux|teams_for_linux|Teams for Linux",
+    "scan": "app",
+    "files": [
+      "package.json"
+    ],
+    "allow": [
+      {
+        "file": "app/customBackground/index.js",
+        "why": "caminho do CDN da Microsoft"
+      },
+      {
+        "file": "app/mainAppWindow/documentPictureInPicture.js",
+        "why": "nome de frame com UUID aleatório"
+      },
+      {
+        "file": "app/mainAppWindow/index.js",
+        "line": "persist:teams-for-linux-session",
+        "why": "partição já isolada pelo userData do Teamsty"
+      },
+      {
+        "file": "app/index.js",
+        "line": "SNAP_INSTANCE_NAME",
+        "why": "Snap fora da v1"
+      },
+      {
+        "file": "app/config/options.js",
+        "line": "Well-known D-Bus service name",
+        "why": "texto de ajuda"
+      },
+      {
+        "file": "app/config/options.js",
+        "line": "deviceName:",
+        "why": "nome exibido no Home Assistant"
+      },
+      {
+        "file": "app/dbus/controlService.js",
+        "line": "OBJECT_PATH",
+        "why": "o nome do barramento já é único"
+      },
+      {
+        "file": "app/menus/appMenu.js",
+        "line": "Documentation",
+        "why": "crédito à documentação do upstream"
+      },
+      {
+        "file": "app/menus/appMenu.js",
+        "line": "github.com/IsmaelMartinez/teams-for-linux",
+        "why": "crédito ao upstream"
+      },
+      {
+        "file": "app/menus/index.js",
+        "why": "texto de debug e de reinício; revisar na fase 1"
+      },
+      {
+        "file": "app/mqtt/homeAssistantDiscovery.js",
+        "why": "nomes exibidos no Home Assistant; o id vem do clientId"
+      },
+      {
+        "file": "app/documentationWindow/index.js",
+        "why": "janela de documentação do upstream"
+      },
+      {
+        "file": "app/customStickers/index.js",
+        "why": "nome de arquivo de exemplo"
+      },
+      {
+        "file": "package.json",
+        "line": "baseado no teams-for-linux",
+        "why": "descrição do Teamsty"
+      },
+      {
+        "file": "package.json",
+        "line": "github.com/IsmaelMartinez/",
+        "why": "crédito ao autor original"
+      },
+      {
+        "file": "package.json",
+        "line": "\"summary\": \"Teams for Linux\"",
+        "why": "Snap fora da v1"
+      }
+    ]
+  }
+}

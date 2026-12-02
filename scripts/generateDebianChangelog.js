@@ -14,7 +14,9 @@ async function generateDebianChangelog(projectRoot = null) {
 
   const appdataPath = path.join(
     root,
-    "com.github.IsmaelMartinez.teams_for_linux.appdata.xml"
+    // TEAMSTY-HOOK: appdata-debian
+    "io.github.mayhmemo.teamsty.appdata.xml"
+    // TEAMSTY-HOOK-END
   );
   if (!fs.existsSync(appdataPath)) {
     throw new Error(

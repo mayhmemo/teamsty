@@ -1,0 +1,86 @@
+# Weekly sync with teams-for-linux: mirrors upstream/main to the
+# upstream-sync branch and keeps one PR open from it into main. Teamsty CI
+# runs on that PR's merge commit. Merge it with "Create a merge commit".
+#
+# Needs the TEAMSTY_SYNC_TOKEN secret: a fine-grained PAT for this repo with
+# Contents, Pull requests, Workflows and Actions set to read/write. The
+# default GITHUB_TOKEN cannot push workflow files (upstream changes them
+# often) and its PRs would not trigger Teamsty CI. See docs/TEAMSTY.md.
+name: Teamsty sync
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: teamsty-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      # gh would otherwise resolve the "upstream" remote and act on
+      # IsmaelMartinez/teams-for-linux.
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.TEAMSTY_SYNC_TOKEN }}
+    steps:
+      - name: Require TEAMSTY_SYNC_TOKEN
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret TEAMSTY_SYNC_TOKEN is missing. See docs/TEAMSTY.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.TEAMSTY_SYNC_TOKEN }}
+
+      - name: Keep upstream workflows disabled
+        # Upstream workflows (release-please, snap, build with --publish) must
+        # never run in the fork, including ones upstream adds later.
+        run: |
+          gh workflow list --all --json path,state \
+            --jq '.[] | select(.state == "active") | select(.path | test("/teamsty-") | not) | .path' |
+          while read -r path; do
+            echo "Disabling $path"
+            gh workflow disable "$(basename "$path")"
+          done
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/IsmaelMartinez/teams-for-linux.git
+          git fetch upstream main
+
+      - name: Mirror upstream/main to upstream-sync
+        run: git push --force origin refs/remotes/upstream/main:refs/heads/upstream-sync
+
+      - name: Open or update the sync PR
+        run: |
+          if [ "$(git rev-list --count origin/main..upstream/main)" = "0" ]; then
+            echo "Already up to date with upstream; no PR needed."
+            exit 0
+          fi
+          version=$(git show upstream/main:package.json | node -pe 'JSON.parse(require("fs").readFileSync(0)).version')
+          pr=$(gh pr list --base main --head upstream-sync --state open --json number --jq '.[0].number')
+          if [ -z "$pr" ]; then
+            gh pr create --base main --head upstream-sync \
+              --title "Sync com o teams-for-linux $version" \
+              --body "Novidades do teams-for-linux até a versão $version. Faça o merge com **Create a merge commit** (nunca squash nem rebase). Se houver conflito, siga docs/TEAMSTY.md."
+            pr=$(gh pr list --base main --head upstream-sync --state open --json number --jq '.[0].number')
+          else
+            gh pr edit "$pr" --title "Sync com o teams-for-linux $version"
+          fi
+          # Exit status 1 means conflicts; the file list sits between the tree
+          # id (line 1) and the first blank line.
+          if ! result=$(git merge-tree --write-tree --name-only origin/main upstream/main); then
+            conflicts=$(printf '%s\n' "$result" | sed -n '2,/^$/p' | sed '/^$/d')
+            gh pr ready "$pr" --undo || true
+            printf 'Conflitos com a main:\n\n```\n%s\n```\n\nResolva localmente seguindo docs/TEAMSTY.md.\n' "$conflicts" | gh pr comment "$pr" --body-file -
+          fi

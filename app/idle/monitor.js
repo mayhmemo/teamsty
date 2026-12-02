@@ -20,7 +20,9 @@ class IdleMonitor {
     this.#config = config;
     this.#getUserStatus = getUserStatus;
     // Expand $USER in the state file path
-    const stateFilePath = config.idleDetection?.stateFile || "/tmp/teams-for-linux-idle-state-$USER";
+    // TEAMSTY-HOOK: identity-idle
+    const stateFilePath = config.idleDetection?.stateFile || require("../teamsty/identity").idleStateFile;
+    // TEAMSTY-HOOK-END
     this.#stateFilePath = stateFilePath.replace('$USER', process.env.USER || process.env.USERNAME || 'unknown');
   }
 
