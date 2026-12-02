@@ -177,6 +177,28 @@ describe('teamsty page init', () => {
     assert.deepEqual(Object.keys(listeners).sort(), ['teamsty:page:event', 'teamsty:page:plugins']);
   });
 
+  it('hello tenta de novo se o processo principal ainda não respondeu', async () => {
+    const modPath = require.resolve('../../app/teamsty/page');
+    delete require.cache[modPath];
+    const page = require(modPath);
+    const dom = createDocument();
+    let tries = 0;
+    const applied = [];
+    const ipc = {
+      invoke: async () => {
+        tries++;
+        if (tries < 3) throw new Error("No handler registered for 'teamsty:page:hello'");
+        return { safeMode: false, plugins: [{ id: 'zz', page: null, styles: ['.zz{}'], values: {} }] };
+      },
+      send: () => {},
+      on: () => {},
+    };
+    await page.init({}, { ipc, document: dom.document, MutationObserver: dom.MutationObserver, retryDelayMs: 1 });
+    assert.equal(tries, 3);
+    applied.push(dom.document.querySelectorAll('[data-teamsty-plugin="zz"]').length);
+    assert.deepEqual(applied, [1]);
+  });
+
   it('todo arquivo da página é strict', () => {
     const dir = path.join(__dirname, '..', '..', 'app', 'teamsty', 'page');
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {

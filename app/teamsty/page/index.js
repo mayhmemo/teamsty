@@ -7,6 +7,9 @@ const { createSharedObserver } = require("./observer");
 const { createLoader } = require("./loader");
 const { mountButton } = require("./button");
 
+const HELLO_ATTEMPTS = 10;
+const HELLO_RETRY_MS = 1000;
+
 let started = false;
 
 async function init(config, deps = {}) {
@@ -28,7 +31,17 @@ async function init(config, deps = {}) {
     });
     ipc.on("teamsty:page:event", (_event, message) => loader.dispatch(message));
 
-    const hello = await ipc.invoke("teamsty:page:hello");
+    // The main process registers its handlers once the window exists; a page
+    // that loads first retries for a while instead of giving up.
+    let hello = null;
+    for (let attempt = 1; !hello; attempt++) {
+      try {
+        hello = await ipc.invoke("teamsty:page:hello");
+      } catch (err) {
+        if (attempt >= HELLO_ATTEMPTS) throw err;
+        await new Promise((resolve) => setTimeout(resolve, deps.retryDelayMs ?? HELLO_RETRY_MS));
+      }
+    }
     safeMode = Boolean(hello?.safeMode);
     if (!safeMode) await loader.apply(hello?.plugins ?? []);
   } catch (err) {
