@@ -53,7 +53,9 @@ function detectAppIconName() {
   // meta/gui directory.
   if (process.env.SNAP_INSTANCE_NAME) return process.env.SNAP_INSTANCE_NAME;
   if (process.env.SNAP_NAME) return process.env.SNAP_NAME;
-  return "teams-for-linux";
+  // TEAMSTY-HOOK: identity-desktop
+  return require("../teamsty/identity").executableName;
+  // TEAMSTY-HOOK-END
 }
 
 function getBus() {
@@ -87,7 +89,9 @@ async function start(options) {
   const sessionBus = getBus();
   if (!sessionBus) return noopHandle();
 
-  const appName = options.appName ?? "Teams for Linux";
+  // TEAMSTY-HOOK: identity-jobview-name
+  const appName = options.appName ?? require("../teamsty/identity").appName;
+  // TEAMSTY-HOOK-END
   const appIconName = options.appIconName ?? detectAppIconName();
 
   // `capabilities` is a bitfield: 1 = Cancelable, 2 = Suspendable. We pass

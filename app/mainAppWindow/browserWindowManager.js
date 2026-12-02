@@ -101,7 +101,9 @@ class BrowserWindowManager {
 
   createNewBrowserWindow(windowState) {
     return new BrowserWindow({
-      title: "Teams for Linux",
+      // TEAMSTY-HOOK: identity-title
+      title: require("../teamsty/identity").appName,
+      // TEAMSTY-HOOK-END
       x: windowState.x,
       y: windowState.y,
 

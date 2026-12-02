@@ -1,8 +1,133 @@
 {
-  "hooks": [],
+  "hooks": [
+    {
+      "name": "identity-app",
+      "file": "app/index.js"
+    },
+    {
+      "name": "identity-desktop-name",
+      "file": "app/index.js"
+    },
+    {
+      "name": "identity-etc",
+      "file": "app/config/index.js"
+    },
+    {
+      "name": "identity-etc-log",
+      "file": "app/config/index.js"
+    },
+    {
+      "name": "identity-etc-export",
+      "file": "app/config/index.js"
+    },
+    {
+      "name": "identity-idle-default",
+      "file": "app/config/options.js"
+    },
+    {
+      "name": "identity-mqtt",
+      "file": "app/config/options.js"
+    },
+    {
+      "name": "identity-idle",
+      "file": "app/idle/monitor.js"
+    },
+    {
+      "name": "identity-dbus",
+      "file": "app/dbus/controlService.js"
+    },
+    {
+      "name": "identity-desktop",
+      "file": "app/downloadManager/jobViewEmitter.js"
+    },
+    {
+      "name": "identity-jobview-name",
+      "file": "app/downloadManager/jobViewEmitter.js"
+    },
+    {
+      "name": "identity-menu",
+      "file": "app/menus/appMenu.js"
+    },
+    {
+      "name": "identity-title",
+      "file": "app/mainAppWindow/browserWindowManager.js"
+    },
+    {
+      "name": "identity-test-dbus",
+      "file": "tests/unit/dbusControlService.test.js"
+    },
+    {
+      "name": "identity-test-theme-menu",
+      "file": "tests/unit/themeSelectionFlow.test.js"
+    }
+  ],
   "literals": {
     "pattern": "teams-for-linux|teams_for_linux|Teams for Linux",
     "scan": "app",
-    "allow": []
+    "allow": [
+      {
+        "file": "app/customBackground/index.js",
+        "why": "caminho do CDN da Microsoft"
+      },
+      {
+        "file": "app/mainAppWindow/documentPictureInPicture.js",
+        "why": "nome de frame com UUID aleatório"
+      },
+      {
+        "file": "app/mainAppWindow/index.js",
+        "line": "persist:teams-for-linux-session",
+        "why": "partição já isolada pelo userData do Teamsty"
+      },
+      {
+        "file": "app/index.js",
+        "line": "SNAP_INSTANCE_NAME",
+        "why": "Snap fora da v1"
+      },
+      {
+        "file": "app/config/options.js",
+        "line": "Well-known D-Bus service name",
+        "why": "texto de ajuda"
+      },
+      {
+        "file": "app/config/options.js",
+        "line": "deviceName:",
+        "why": "nome exibido no Home Assistant"
+      },
+      {
+        "file": "app/dbus/controlService.js",
+        "line": "OBJECT_PATH",
+        "why": "o nome do barramento já é único"
+      },
+      {
+        "file": "app/menus/appMenu.js",
+        "line": "Documentation",
+        "why": "crédito à documentação do upstream"
+      },
+      {
+        "file": "app/menus/appMenu.js",
+        "line": "github.com/IsmaelMartinez/teams-for-linux",
+        "why": "crédito ao upstream"
+      },
+      {
+        "file": "app/menus/index.js",
+        "why": "texto de debug e de reinício; revisar na fase 1"
+      },
+      {
+        "file": "app/mqtt/homeAssistantDiscovery.js",
+        "why": "nomes exibidos no Home Assistant; o id vem do clientId"
+      },
+      {
+        "file": "app/documentationWindow/index.js",
+        "why": "janela de documentação do upstream"
+      },
+      {
+        "file": "app/customStickers/index.js",
+        "why": "nome de arquivo de exemplo"
+      },
+      {
+        "file": "app/menus/themeIcon.js",
+        "why": "ícone personalizado do upstream; trocar exigiria editar ~20 linhas do teste dele. Revisar se o recurso for usado com os dois apps"
+      }
+    ]
   }
 }

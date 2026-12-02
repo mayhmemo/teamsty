@@ -51,7 +51,9 @@ const isMac = os.platform() === "darwin";
 // existing installs would silently switch config directory.
 if (process.platform === "linux") {
   const userDataPath = app.getPath("userData");
-  app.setName("Teams for Linux");
+  // TEAMSTY-HOOK: identity-app
+  app.setName(require("./teamsty/identity").appName);
+  // TEAMSTY-HOOK-END
   app.setPath("userData", userDataPath);
 
   // The desktop-entry hint must be set unconditionally: Electron pre-sets
@@ -63,7 +65,9 @@ if (process.platform === "linux") {
   } else if (process.env.SNAP_INSTANCE_NAME) {
     app.setDesktopName(`${process.env.SNAP_INSTANCE_NAME}_teams-for-linux.desktop`);
   } else {
-    app.setDesktopName("teams-for-linux.desktop");
+    // TEAMSTY-HOOK: identity-desktop-name
+    app.setDesktopName(require("./teamsty/identity").desktopName);
+    // TEAMSTY-HOOK-END
   }
 }
 

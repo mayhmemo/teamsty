@@ -211,7 +211,9 @@ function assertSavedAndAttached(context, original) {
   });
   assert.deepStrictEqual(context.configuration.themeSelection, { cssName: "custom:glass-dark", cssLocation: "" });
   assert.deepStrictEqual(checkedLabels(context), ["Glass Dark"]);
-  assert.strictEqual(context.window.menu.items[0].label, "Teams for Linux");
+  // TEAMSTY-HOOK: identity-test-theme-menu
+  assert.strictEqual(context.window.menu.items[0].label, require("../../app/teamsty/identity").appName);
+  // TEAMSTY-HOOK-END
   assert.strictEqual(context.window.setMenu.mock.callCount(), 2);
   assert.strictEqual(context.window.setMenu.mock.calls[1].arguments[0], context.window.menu);
   assert.strictEqual(dialog.showErrorBox.mock.callCount(), 0);

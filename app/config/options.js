@@ -171,7 +171,9 @@ module.exports = {
       idleDetection: {
         default: {
           forceState: false,
-          stateFile: "/tmp/teams-for-linux-idle-state-$USER",
+          // TEAMSTY-HOOK: identity-idle-default
+          stateFile: require("../teamsty/identity").idleStateFile,
+          // TEAMSTY-HOOK-END
           setAwayOnIdle: false,
           timeout: 300,
           checkInterval: {
@@ -1020,7 +1022,9 @@ module.exports = {
           brokerUrl: "",
           username: "",
           password: "",
-          clientId: "teams-for-linux",
+          // TEAMSTY-HOOK: identity-mqtt
+          clientId: require("../teamsty/identity").mqttClientId,
+          // TEAMSTY-HOOK-END
           topicPrefix: "teams",
           statusTopic: "status",
           commandTopic: "",

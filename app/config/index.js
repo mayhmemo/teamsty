@@ -24,7 +24,9 @@ function getConfigFilePath(configPath) {
 }
 
 function getSystemConfigFilePath() {
-  return "/etc/teams-for-linux/config.json";
+  // TEAMSTY-HOOK: identity-etc
+  return require("../teamsty/identity").systemConfigPath;
+  // TEAMSTY-HOOK-END
 }
 
 function checkConfigFileExistence(configPath) {
@@ -55,7 +57,9 @@ function populateConfigObjectFromFile(configObject, configPath) {
       systemConfig = getSystemConfigFile();
       hasSystemConfig = true;
       console.info(
-        "System-wide config loaded from /etc/teams-for-linux/config.json"
+        // TEAMSTY-HOOK: identity-etc-log
+        `System-wide config loaded from ${require("../teamsty/identity").systemConfigPath}`
+        // TEAMSTY-HOOK-END
       );
     } catch (e) {
       console.warn(
@@ -230,5 +234,8 @@ exports = module.exports = argv;
 // Exposed so the menu can open the very file this module reads, without
 // a second copy of the "config.json" literal drifting from this one.
 module.exports.getConfigFilePath = getConfigFilePath;
+// TEAMSTY-HOOK: identity-etc-export
+module.exports.getSystemConfigFilePath = getSystemConfigFilePath;
+// TEAMSTY-HOOK-END
 // A requested watcher is not necessarily active (e.g. no file at startup).
 module.exports.isWatchingConfigFile = (config) => watchedConfigs.has(config);

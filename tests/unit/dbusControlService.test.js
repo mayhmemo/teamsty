@@ -6,7 +6,9 @@ const { EventEmitter } = require('node:events');
 
 const DBusControlService = require('../../app/dbus/controlService');
 
-const DEFAULT_NAME = 'com.github.IsmaelMartinez.teams_for_linux';
+// TEAMSTY-HOOK: identity-test-dbus
+const DEFAULT_NAME = require('../../app/teamsty/identity').dbusName;
+// TEAMSTY-HOOK-END
 const OBJECT_PATH = '/com/github/IsmaelMartinez/teams_for_linux';
 const INTERFACE_NAME = `${DEFAULT_NAME}.Control`;
 const STATE = {
