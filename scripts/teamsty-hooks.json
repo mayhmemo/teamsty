@@ -112,6 +112,10 @@
     {
       "name": "protocols",
       "file": "app/index.js"
+    },
+    {
+      "name": "ipc-sender",
+      "file": "app/security/ipcValidator.js"
     }
   ],
   "literals": {

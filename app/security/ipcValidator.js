@@ -290,7 +290,11 @@ const APP_ROOT = path.join(__dirname, '..');
  * @returns {boolean}
  */
 function isSenderAllowed(channel, event) {
-  if (!appPageOnlyChannels.has(channel)) return true;
+  // TEAMSTY-HOOK: ipc-sender
+  // teamsty:* channels are app-page-only, except teamsty:page:* (Teams page plugins).
+  const teamstyAppOnly = typeof channel === "string" && channel.startsWith("teamsty:") && !channel.startsWith("teamsty:page:");
+  if (!appPageOnlyChannels.has(channel) && !teamstyAppOnly) return true;
+  // TEAMSTY-HOOK-END
   // senderFrame is a getter that throws once the frame is disposed, so it is
   // read inside the try: a gone frame is simply refused.
   try {

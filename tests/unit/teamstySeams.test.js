@@ -3,7 +3,12 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validateIpcChannel } = require('../../app/security/ipcValidator');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { validateIpcChannel, isSenderAllowed } = require('../../app/security/ipcValidator');
+
+const APP_DIR = path.resolve(__dirname, '..', '..', 'app');
+const from = (url) => ({ senderFrame: { url } });
 
 describe('teamsty seams', () => {
   describe('IPC', () => {
@@ -23,6 +28,27 @@ describe('teamsty seams', () => {
       assert.equal(validateIpcChannel('teamsty:ping', payload), true);
       assert.equal(Object.hasOwn(payload, '__proto__'), false);
       assert.equal(payload.safe, 1);
+    });
+    it('isSenderAllowed recusa teamsty:themes:list vindo do Teams', () => {
+      assert.equal(isSenderAllowed('teamsty:themes:list', from('https://teams.microsoft.com/v2/')), false);
+    });
+
+    it('isSenderAllowed aceita teamsty:themes:list vindo de página do app', () => {
+      const url = pathToFileURL(path.join(APP_DIR, 'teamsty', 'settings-ui', 'index.html')).href;
+      assert.equal(isSenderAllowed('teamsty:themes:list', from(url)), true);
+    });
+
+    it('isSenderAllowed recusa teamsty:themes:list de arquivo fora do app', () => {
+      assert.equal(isSenderAllowed('teamsty:themes:list', from('file:///tmp/x.html')), false);
+    });
+
+    it('isSenderAllowed aceita teamsty:page:ping de qualquer frame', () => {
+      assert.equal(isSenderAllowed('teamsty:page:ping', from('https://teams.microsoft.com/v2/')), true);
+    });
+
+    it('isSenderAllowed recusa frame descartado', () => {
+      const event = { get senderFrame() { throw new Error('disposed'); } };
+      assert.equal(isSenderAllowed('teamsty:themes:list', event), false);
     });
   });
 
