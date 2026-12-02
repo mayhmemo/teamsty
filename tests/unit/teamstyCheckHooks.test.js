@@ -105,6 +105,14 @@ describe('teamsty-check-hooks', () => {
     assert.deepEqual(checkHooks(root).errors, ['identity literal in app/c.js:2']);
   });
 
+  it('acusa literal em arquivo extra fora de app/ (package.json)', () => {
+    const root = project(
+      { 'package.json': '{\n  "desktopName": "teams-for-linux.desktop"\n}\n' },
+      { literals: { pattern: 'teams-for-linux|teams_for_linux|Teams for Linux', scan: 'app', files: ['package.json'], allow: [] } },
+    );
+    assert.deepEqual(checkHooks(root).errors, ['identity literal in package.json:2']);
+  });
+
   it('confere chaves do gancho json', () => {
     const root = project(
       { 'package.json': JSON.stringify({ name: 'x', build: { appId: 'io.github.mayhmemo.teamsty' } }) },

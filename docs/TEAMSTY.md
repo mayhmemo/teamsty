@@ -18,7 +18,13 @@ A regra de ouro: **o código do Teamsty fica em arquivos do Teamsty**. Arquivos 
 | `tests/unit/teamsty*.test.js` | Testes do Teamsty |
 | `.github/workflows/teamsty-*.yml` | CI, sync semanal e release |
 
-Os workflows do upstream continuam no repositório (apagá-los geraria conflito), mas ficam **desligados** no GitHub (`gh workflow disable`).
+Os workflows do upstream continuam no repositório (apagá-los geraria conflito), mas ficam **desligados** no GitHub. O **Teamsty sync** desliga, a cada execução, qualquer workflow ativo que não seja `teamsty-*`, inclusive os que o upstream criar no futuro.
+
+## Configuração única do repositório
+
+1. **Token do sync:** crie um *fine-grained personal access token* só para `mayhmemo/teamsty`, com **Contents**, **Pull requests**, **Workflows** e **Actions** em *Read and write*. Salve-o como secret `TEAMSTY_SYNC_TOKEN` (`gh secret set TEAMSTY_SYNC_TOKEN -R mayhmemo/teamsty`). Ele é necessário porque o `GITHUB_TOKEN` padrão não consegue enviar mudanças em `.github/workflows/` (o upstream muda esses arquivos com frequência) e porque PRs abertos com ele não disparam o Teamsty CI.
+2. **`gh` local:** rode `gh repo set-default mayhmemo/teamsty` no clone. Com um remoto chamado `upstream`, o `gh` escolheria o repositório original.
+3. **Primeira publicação** (ordem importa, porque o `build.yml` do upstream publica releases em push na `main`): suba a branch e abra o PR (isso registra os workflows), rode `gh workflow disable` em todos que não são `teamsty-*`, confira com `gh workflow list --all` e só então faça o merge na `main`.
 
 ## Ganchos no código do upstream
 
@@ -43,9 +49,11 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `identity-dbus` | `app/dbus/controlService.js` | Nome D-Bus |
 | `identity-desktop`, `identity-jobview-name` | `app/downloadManager/jobViewEmitter.js` | Nome e ícone no progresso de downloads (KDE) |
 | `identity-menu` | `app/menus/appMenu.js` | Título do menu |
+| `identity-icon` | `app/menus/themeIcon.js` | Nome do ícone personalizado do lançador |
 | `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
-| `identity-test-dbus`, `identity-test-theme-menu` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
-| `branding` | `package.json` | Nome, appId, publicação |
+| `identity-test-dbus`, `identity-test-theme-menu`, `identity-test-theme-icon` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
+| `protocols` | `app/index.js` | Não toma os links `msteams://` por padrão |
+| `branding` | `package.json` | Nome, `desktopName`, appId, publicação |
 | `appdata-release-info`, `appdata-debian` | `scripts/generate*.js` | Notas de release a partir do appdata do Teamsty |
 | `main-init` | `app/index.js` | Inicialização do Teamsty no processo principal |
 | `preload` | `app/browser/preload.js` | Inicialização do lado da página |
@@ -53,11 +61,11 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários |
 | `ipc` | `app/security/ipcValidator.js` | Libera canais `teamsty:*` |
 
-Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-hooks.json`, cada um com o motivo. O mais relevante: `app/menus/themeIcon.js` (ícone personalizado) continua com o nome do upstream.
+Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-hooks.json`, cada um com o motivo.
 
 ## Como sincronizar com o upstream
 
-Toda segunda-feira o workflow **Teamsty sync** espelha `upstream/main` na branch `upstream-sync` e abre (ou atualiza) o PR "Sync com o teams-for-linux X.Y.Z". O **Teamsty CI** roda sobre o resultado do merge.
+Toda segunda-feira o workflow **Teamsty sync** espelha `upstream/main` na branch `upstream-sync` e abre (ou atualiza) o PR "Sync com o teams-for-linux X.Y.Z". O **Teamsty CI** roda sobre o resultado do merge. Não faça commits na `upstream-sync`: ela é sobrescrita a cada semana.
 
 - **Sem conflito e CI verde:** faça o merge com **Create a merge commit**. Nunca use squash nem rebase: o histórico do upstream precisa entrar inteiro para os próximos merges funcionarem.
 - **Com conflito** (o PR fica como rascunho, com a lista de arquivos):

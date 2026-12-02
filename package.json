@@ -1,6 +1,7 @@
 {
   "name": "teamsty",
   "productName": "Teamsty",
+  "desktopName": "teamsty.desktop",
   "version": "0.1.0",
   "main": "app/index.js",
   "description": "Cliente do Microsoft Teams com temas e plugins, baseado no teams-for-linux",

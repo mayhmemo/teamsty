@@ -9,7 +9,7 @@ describe('teamsty branding', () => {
   it('nome, versão e licença', () => {
     assert.equal(pkg.name, 'teamsty');
     assert.equal(pkg.productName, 'Teamsty');
-    assert.equal(pkg.version, '0.1.0');
+    assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
     assert.equal(pkg.license, 'GPL-3.0-or-later');
   });
 
@@ -28,5 +28,6 @@ describe('teamsty branding', () => {
     assert.equal(pkg.build.appId, 'io.github.mayhmemo.teamsty');
     assert.equal(pkg.build.linux.executableName, 'teamsty');
     assert.equal(pkg.build.linux.desktop.entry.Name, 'Teamsty');
+    assert.equal(pkg.desktopName, 'teamsty.desktop');
   });
 });

@@ -1,6 +1,11 @@
 # Weekly sync with teams-for-linux: mirrors upstream/main to the
 # upstream-sync branch and keeps one PR open from it into main. Teamsty CI
 # runs on that PR's merge commit. Merge it with "Create a merge commit".
+#
+# Needs the TEAMSTY_SYNC_TOKEN secret: a fine-grained PAT for this repo with
+# Contents, Pull requests, Workflows and Actions set to read/write. The
+# default GITHUB_TOKEN cannot push workflow files (upstream changes them
+# often) and its PRs would not trigger Teamsty CI. See docs/TEAMSTY.md.
 name: Teamsty sync
 
 on:
@@ -20,11 +25,33 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
+      # gh would otherwise resolve the "upstream" remote and act on
+      # IsmaelMartinez/teams-for-linux.
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.TEAMSTY_SYNC_TOKEN }}
     steps:
+      - name: Require TEAMSTY_SYNC_TOKEN
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret TEAMSTY_SYNC_TOKEN is missing. See docs/TEAMSTY.md."
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          token: ${{ secrets.TEAMSTY_SYNC_TOKEN }}
+
+      - name: Keep upstream workflows disabled
+        # Upstream workflows (release-please, snap, build with --publish) must
+        # never run in the fork, including ones upstream adds later.
+        run: |
+          gh workflow list --all --json path,state \
+            --jq '.[] | select(.state == "active") | select(.path | test("/teamsty-") | not) | .path' |
+          while read -r path; do
+            echo "Disabling $path"
+            gh workflow disable "$(basename "$path")"
+          done
 
       - name: Fetch upstream
         run: |

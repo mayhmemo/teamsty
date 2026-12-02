@@ -40,6 +40,46 @@ describe('teamsty identity hooks', () => {
     assert.equal(service.busName, 'custom.Name');
   });
 
+  it('themeIcon usa o nome do Teamsty quando não há .desktop instalado', (t) => {
+    const os = require('node:os');
+    const fs = require('node:fs');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'teamsty-icon-'));
+    const previous = process.env.XDG_DATA_HOME;
+    process.env.XDG_DATA_HOME = tmp;
+    t.after(() => {
+      if (previous === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = previous;
+    });
+    const modulePath = require.resolve('../../app/menus/themeIcon');
+    delete require.cache[modulePath];
+    assert.equal(require(modulePath).iconName(), 'teamsty');
+  });
+
+  describe('links msteams://', () => {
+    const fakeApp = () => {
+      const calls = [];
+      return {
+        calls,
+        isDefaultProtocolClient: () => false,
+        setAsDefaultProtocolClient: (...args) => calls.push(args),
+      };
+    };
+
+    it('não se registra como manipulador padrão por default', () => {
+      const { registerDefaultProtocolClients } = require('../../app/teamsty/main/protocols');
+      const app = fakeApp();
+      registerDefaultProtocolClients(app, ['msteams', 'web+msteams'], '/opt/teamsty/teamsty');
+      assert.deepEqual(app.calls, []);
+    });
+
+    it('registra quando habilitado', () => {
+      const { registerDefaultProtocolClients } = require('../../app/teamsty/main/protocols');
+      const app = fakeApp();
+      registerDefaultProtocolClients(app, ['msteams'], '/opt/teamsty/teamsty', { enabled: true });
+      assert.deepEqual(app.calls, [['msteams', '/opt/teamsty/teamsty']]);
+    });
+  });
+
   describe('no repositório', () => {
     let checkHooks;
     before(async () => {

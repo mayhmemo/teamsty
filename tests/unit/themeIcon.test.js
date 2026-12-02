@@ -9,6 +9,11 @@ const { EventEmitter } = require('node:events');
 
 const dbusPath = require.resolve('@homebridge/dbus-native');
 const modulePath = require.resolve('../../app/menus/themeIcon');
+// TEAMSTY-HOOK: identity-test-theme-icon
+// Upstream's assertions use the upstream icon name; run them against it.
+const teamstyIdentityPath = require.resolve('../../app/teamsty/identity');
+require.cache[teamstyIdentityPath] = { id: teamstyIdentityPath, filename: teamstyIdentityPath, loaded: true, exports: { ...require(teamstyIdentityPath), iconName: 'teams-for-linux' } };
+// TEAMSTY-HOOK-END
 
 describe('themeIcon', { skip: process.platform !== 'linux' }, () => {
   let tmp;

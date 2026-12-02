@@ -69,7 +69,8 @@
         "build.appId": "io.github.mayhmemo.teamsty",
         "build.linux.executableName": "teamsty",
         "build.linux.publish.owner": "mayhmemo",
-        "build.linux.publish.repo": "teamsty"
+        "build.linux.publish.repo": "teamsty",
+        "desktopName": "teamsty.desktop"
       }
     },
     {
@@ -99,11 +100,26 @@
     {
       "name": "ipc",
       "file": "app/security/ipcValidator.js"
+    },
+    {
+      "name": "identity-icon",
+      "file": "app/menus/themeIcon.js"
+    },
+    {
+      "name": "identity-test-theme-icon",
+      "file": "tests/unit/themeIcon.test.js"
+    },
+    {
+      "name": "protocols",
+      "file": "app/index.js"
     }
   ],
   "literals": {
     "pattern": "teams-for-linux|teams_for_linux|Teams for Linux",
     "scan": "app",
+    "files": [
+      "package.json"
+    ],
     "allow": [
       {
         "file": "app/customBackground/index.js",
@@ -165,8 +181,19 @@
         "why": "nome de arquivo de exemplo"
       },
       {
-        "file": "app/menus/themeIcon.js",
-        "why": "ícone personalizado do upstream; trocar exigiria editar ~20 linhas do teste dele. Revisar se o recurso for usado com os dois apps"
+        "file": "package.json",
+        "line": "baseado no teams-for-linux",
+        "why": "descrição do Teamsty"
+      },
+      {
+        "file": "package.json",
+        "line": "github.com/IsmaelMartinez/",
+        "why": "crédito ao autor original"
+      },
+      {
+        "file": "package.json",
+        "line": "\"summary\": \"Teams for Linux\"",
+        "why": "Snap fora da v1"
       }
     ]
   }

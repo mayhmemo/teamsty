@@ -77,9 +77,10 @@ export function checkHooks(rootDir) {
     else if (!entry.closed) errors.push(`unterminated hook ${hook.name} in ${hook.file}`);
   }
 
-  const { pattern, scan, allow = [] } = config.literals;
+  const { pattern, scan, files = [], allow = [] } = config.literals;
   const literal = new RegExp(pattern);
-  for (const file of listJs(path.join(rootDir, scan))) {
+  const extra = files.map((f) => path.join(rootDir, f)).filter((f) => fs.existsSync(f));
+  for (const file of [...listJs(path.join(rootDir, scan)), ...extra]) {
     const name = rel(file);
     const text = fs.readFileSync(file, "utf8");
     const { found, hookLines } = parseHooks(text);

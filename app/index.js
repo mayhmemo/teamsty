@@ -236,11 +236,10 @@ if (isMac) {
   requestMediaAccess();
 }
 
-for (const protocolClient of PROTOCOL_SCHEMES) {
-  if (!app.isDefaultProtocolClient(protocolClient, process.execPath)) {
-    app.setAsDefaultProtocolClient(protocolClient, process.execPath);
-  }
-}
+// TEAMSTY-HOOK: protocols
+// Teamsty does not take msteams:// links over by default (spec 5.2).
+require("./teamsty/main/protocols").registerDefaultProtocolClients(app, PROTOCOL_SCHEMES, process.execPath);
+// TEAMSTY-HOOK-END
 
 if (gotTheLock) {
   app.on("second-instance", mainAppWindow.onAppSecondInstance);
