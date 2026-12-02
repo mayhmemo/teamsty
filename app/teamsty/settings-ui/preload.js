@@ -24,4 +24,23 @@ contextBridge.exposeInMainWorld("teamsty", {
     set: invoke("teamsty:quickcss:set"),
   },
   about: invoke("teamsty:about"),
+  plugins: {
+    list: invoke("teamsty:plugins:list"),
+    setEnabled: invoke("teamsty:plugins:set-enabled"),
+    setSetting: invoke("teamsty:plugins:set-setting"),
+    reloadTeams: invoke("teamsty:plugins:reload-teams"),
+    onChanged(fn) {
+      const listener = () => fn();
+      ipcRenderer.on("teamsty:plugins:changed", listener);
+      return () => ipcRenderer.removeListener("teamsty:plugins:changed", listener);
+    },
+  },
+  general: {
+    get: invoke("teamsty:general:get"),
+    setMsteams: invoke("teamsty:general:set-msteams"),
+  },
+  safeMode: {
+    get: invoke("teamsty:safe-mode:get"),
+    exit: invoke("teamsty:safe-mode:exit"),
+  },
 });

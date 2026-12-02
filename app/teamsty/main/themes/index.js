@@ -43,7 +43,9 @@ function readCss(cssPath) {
   }
 }
 
-function createThemeService({ store, userData, configPath, fetch, injector: target, watch = fs.watch }) {
+// disabled (safe mode): everything still lists and saves, but no CSS is
+// applied and no files are watched.
+function createThemeService({ store, userData, configPath, fetch, injector: target, watch = fs.watch, disabled = false }) {
   const themesDir = path.join(userData, "themes");
   const quickCssPath = path.join(userData, QUICKCSS_FILE);
   const cacheDir = path.join(userData, "teamsty-theme-cache");
@@ -99,7 +101,7 @@ function createThemeService({ store, userData, configPath, fetch, injector: targ
   function apply() {
     if (closed) return;
     try {
-      target.setCss(compose());
+      target.setCss(disabled ? "" : compose());
     } catch (err) {
       console.warn("[teamsty] Could not apply themes:", err?.name);
     }
@@ -125,8 +127,10 @@ function createThemeService({ store, userData, configPath, fetch, injector: targ
 
   // The QuickCSS file is watched through its folder: editors that save by
   // renaming would otherwise leave a watch on the old file.
-  observe(themesDir);
-  observe(userData, QUICKCSS_FILE);
+  if (!disabled) {
+    observe(themesDir);
+    observe(userData, QUICKCSS_FILE);
+  }
   apply();
 
   function uniqueName(base) {

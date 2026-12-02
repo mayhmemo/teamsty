@@ -61,6 +61,7 @@ function createWindowManager({ BrowserWindow, shell }) {
       if (win === current) win = null;
     });
 
+    current.removeMenu?.();
     current.loadFile(path.join(UI_DIR, "index.html"));
     return current;
   }

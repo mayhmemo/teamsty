@@ -42,9 +42,19 @@ function teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, opt
   });
 }
 
+// Profile view creation (profiles hook): remembers which profile a Teams page
+// belongs to before the page loads.
+function teamstyProfileView(webContentsId, profileId) {
+  guard("profile view", () => require("./pages").getPageRegistry().rememberProfile(webContentsId, profileId));
+}
+
+function teamstyProfileDescendant(webContents, profileId) {
+  guard("profile descendant", () => require("./pages").getPageRegistry().rememberDescendant(webContents, profileId));
+}
+
 // "Teamsty…" menu item.
 function teamstyOpenWindow(parentWindow) {
   guard("open window", () => require("./window").openTeamstyWindow(parentWindow));
 }
 
-module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad, teamstyOpenWindow };
+module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad, teamstyOpenWindow, teamstyProfileView, teamstyProfileDescendant };

@@ -92,4 +92,62 @@ function registerIpc({ ipcMain, service, about, shell, dialog, getWindow }) {
   });
 }
 
-module.exports = { registerIpc, CHANNELS };
+const PLUGIN_CHANNELS = [
+  "teamsty:plugins:list",
+  "teamsty:plugins:set-enabled",
+  "teamsty:plugins:set-setting",
+  "teamsty:plugins:reload-teams",
+  "teamsty:general:get",
+  "teamsty:general:set-msteams",
+  "teamsty:safe-mode:get",
+  "teamsty:safe-mode:exit",
+];
+
+// Plugins tab, general options and safe mode. `general` is
+// { get() -> { msteams }, setMsteams(on) }.
+function registerPluginIpc({ ipcMain, manager, pages, safeMode, app, general, getWindow }) {
+  const handlers = {
+    "teamsty:plugins:list": () => manager.list(),
+    "teamsty:plugins:set-enabled": async (id, on) => {
+      expect(isString(id), "id");
+      expect(typeof on === "boolean", "on");
+      await manager.setEnabled(id, on);
+    },
+    "teamsty:plugins:set-setting": (id, key, value) => {
+      expect(isString(id), "id");
+      expect(isString(key), "key");
+      try {
+        manager.setSetting(id, key, value);
+        return { ok: true };
+      } catch (error) {
+        if (error?.code === "invalid") return { ok: false, code: "invalid" };
+        throw error;
+      }
+    },
+    "teamsty:plugins:reload-teams": () => {
+      for (const wc of pages.all()) if (!wc.isDestroyed()) wc.reload();
+    },
+    "teamsty:general:get": () => general.get(),
+    "teamsty:general:set-msteams": (on) => {
+      expect(typeof on === "boolean", "on");
+      general.setMsteams(on);
+    },
+    "teamsty:safe-mode:get": () => ({ active: safeMode.active, reason: safeMode.reason }),
+    "teamsty:safe-mode:exit": () => {
+      safeMode.markHealthy();
+      app.relaunch({ args: safeMode.exitArgs() });
+      app.exit(0);
+    },
+  };
+
+  for (const channel of PLUGIN_CHANNELS) {
+    ipcMain.handle(channel, (_event, ...args) => handlers[channel](...args));
+  }
+
+  manager.on("changed", () => {
+    const win = getWindow();
+    if (win && !win.isDestroyed()) win.webContents.send("teamsty:plugins:changed");
+  });
+}
+
+module.exports = { registerIpc, CHANNELS, registerPluginIpc, PLUGIN_CHANNELS };

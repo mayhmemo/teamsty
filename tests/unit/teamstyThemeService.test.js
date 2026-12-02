@@ -184,6 +184,14 @@ describe('teamsty theme service', () => {
     assert.strictEqual(svc.getQuickCss(), '.keep{}');
   });
 
+  it('link sem cache aparece como missing e fica fora do CSS', () => {
+    store = memoryStore({ themes: { enabled: ['url:abc'], urls: [{ id: 'url:abc', url: 'https://e.com/t.css' }] } });
+    const svc = make();
+    const theme = svc.list().find((t) => t.id === 'url:abc');
+    assert.equal(theme.missing, true);
+    assert.ok(!last().includes('url:abc'));
+  });
+
   it('removeUrl tira o tema de enabled e reaplica', () => {
     store = memoryStore({ themes: { enabled: ['url:abc'], urls: [{ id: 'url:abc', url: 'https://e.com/t.css' }] } });
     fs.mkdirSync(path.join(tmp, 'teamsty-theme-cache'));

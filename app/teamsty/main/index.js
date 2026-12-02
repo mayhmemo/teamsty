@@ -1,23 +1,82 @@
 // Teamsty main-process entry, called once from app/index.js (main-init hook).
+const path = require("node:path");
+
+let services = null;
+
 function init({ app, ipcMain, config } = {}) {
   void config;
   const { default: Store } = require("electron-store");
-  const { net, shell, dialog } = require("electron");
+  const { net, shell, dialog, safeStorage } = require("electron");
+  const { createSafeMode } = require("./safeMode");
+  const { createPluginManager } = require("./plugins/manager");
+  const { getPageRegistry } = require("./pages");
+
   const userData = app.getPath("userData");
-  const service = require("./themes").initThemeService({
-    store: new Store({ name: "teamsty" }),
+  const store = new Store({ name: "teamsty" });
+  const fetch = (url, options) => net.fetch(url, options);
+  const safeMode = createSafeMode({ argv: process.argv, file: path.join(userData, "teamsty-startup.json") });
+  if (safeMode.active) console.warn(`[teamsty] Safe mode (${safeMode.reason}): plugins and themes are off.`);
+
+  const themes = require("./themes").initThemeService({
+    store,
     userData,
     configPath: userData,
-    fetch: (url, options) => net.fetch(url, options),
+    fetch,
+    disabled: safeMode.active,
   });
+  const pages = getPageRegistry();
+  const manager = createPluginManager({
+    store,
+    pluginsDir: path.join(__dirname, "..", "plugins"),
+    dataDir: path.join(userData, "teamsty-plugins"),
+    fetch,
+    safeStorage,
+    pages,
+    safeMode: safeMode.active,
+  });
+  services = { store, safeMode, themes, pages, manager };
+
   require("./ipc").registerIpc({
     ipcMain,
-    service,
+    service: themes,
     about: () => require("./buildInfo").getAbout({ appVersion: app.getVersion() }),
     shell,
     dialog,
     getWindow: () => require("./window").getTeamstyWindow(),
   });
+  const protocols = require("./protocols");
+  require("./ipc").registerPluginIpc({
+    ipcMain,
+    manager,
+    pages,
+    safeMode,
+    app,
+    general: {
+      get: () => ({ msteams: protocols.readMsteamsSetting({ store }) }),
+      setMsteams: (on) => protocols.setMsteamsEnabled(on, { store }),
+    },
+    getWindow: () => require("./window").getTeamstyWindow(),
+  });
+  require("./pageIpc").registerPageIpc({
+    ipcMain,
+    manager,
+    pages,
+    openWindow: (parent) => require("./window").openTeamstyWindow(parent),
+    safeMode: safeMode.active,
+  });
+
+  manager.startAll().catch((err) => console.error(`[teamsty] Plugin start failed (${err?.name})`));
+  app.on("render-process-gone", (_event, _wc, details) => {
+    if (details?.reason !== "clean-exit") safeMode.markCrashed();
+  });
+  app.on("will-quit", () => {
+    manager.stopAll().catch(() => {});
+    safeMode.markHealthy();
+  });
 }
 
-module.exports = { init };
+function getServices() {
+  return services;
+}
+
+module.exports = { init, getServices };

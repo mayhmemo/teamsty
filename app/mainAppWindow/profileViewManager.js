@@ -574,6 +574,7 @@ class ProfileViewManager {
       this.#onViewDidFinishLoad(view.webContents);
     });
     // TEAMSTY-HOOK: profiles
+    require("../teamsty/main/hooks").teamstyProfileView(view.webContents.id, profile.id);
     view.webContents.on("did-frame-finish-load", (_event, isMainFrame, frameProcessId, frameRoutingId) =>
       require("../teamsty/main/hooks").teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, { profileId }));
     // TEAMSTY-HOOK-END
@@ -713,6 +714,9 @@ class ProfileViewManager {
       );
     } else {
       this.#registry.register(id, owner.profileId);
+      // TEAMSTY-HOOK: profiles-descendants
+      require("../teamsty/main/hooks").teamstyProfileDescendant(webContents, owner.profileId);
+      // TEAMSTY-HOOK-END
       let siblings = this.#descendants.get(owner.profileId);
       if (!siblings) {
         siblings = new Map();

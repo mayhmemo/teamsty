@@ -1,0 +1,13 @@
+.teamsty-exemplo {
+  align-self: center;
+  margin: 0 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font: 600 12px/18px system-ui, sans-serif;
+  color: #fff;
+  background: #ff6f91;
+  cursor: pointer;
+  user-select: none;
+}
+.teamsty-exemplo[data-cor="roxo"] { background: #6b4ce6; }
+.teamsty-exemplo[hidden] { display: none; }

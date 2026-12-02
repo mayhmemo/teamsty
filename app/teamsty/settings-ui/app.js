@@ -89,13 +89,19 @@ function themeRow(theme, index, enabledCount) {
       el("button", { text: "Remover", on: { click: () => run(() => api.themes.removeUrl(theme.id), { success: `${theme.name} removido` }) } }),
     );
   }
-  const meta = [theme.author && `por ${theme.author}`, theme.description].filter(Boolean).join(". ");
+  const meta = theme.missing
+    ? "Não foi baixado. Clique em Atualizar para tentar de novo."
+    : [theme.author && `por ${theme.author}`, theme.description].filter(Boolean).join(". ");
   return el("li", { className: theme.enabled ? "theme on" : "theme" }, [
     el("input", { type: "checkbox", className: "switch", role: "switch", checked: theme.enabled, "aria-label": `Usar ${theme.name}`,
       on: { change: (e) => run(() => api.themes.setEnabled(theme.id, e.target.checked)) } }),
     el("div", {}, [
-      el("div", { className: "theme-name" }, [theme.name, el("span", { className: "badge", text: SOURCE_LABEL[theme.source] ?? theme.source })]),
-      ...(meta ? [el("div", { className: "theme-meta", text: meta })] : []),
+      el("div", { className: "theme-name" }, [
+        theme.name,
+        el("span", { className: "badge", text: SOURCE_LABEL[theme.source] ?? theme.source }),
+        ...(theme.missing ? [el("span", { className: "badge missing", text: "Sem cópia" })] : []),
+      ]),
+      ...(meta ? [el("div", { className: theme.missing ? "theme-meta error" : "theme-meta", text: meta })] : []),
     ]),
     el("div", { className: "theme-tools" }, tools),
   ]);
@@ -109,7 +115,13 @@ async function renderThemes() {
   if (focusedLabel) document.querySelector(`[aria-label="${CSS.escape(focusedLabel)}"]`)?.focus();
 }
 
-api.themes.onChanged(() => renderThemes());
+// QuickCSS edited elsewhere (the file in the folder) shows up here, unless
+// the user has unsaved typing in the box.
+let quickDirty = false;
+api.themes.onChanged(() => {
+  renderThemes();
+  if (!quickDirty) api.quickCss.get().then((text) => { if (!quickDirty) quickcss.value = text; });
+});
 
 // Actions
 $("add-url").addEventListener("click", () => {
@@ -143,12 +155,15 @@ const quickcss = $("quickcss");
 const quickState = $("quickcss-state");
 let saveTimer = null;
 quickcss.addEventListener("input", () => {
+  quickDirty = true;
   quickState.textContent = "";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
-      const result = await api.quickCss.set(quickcss.value);
+      const sent = quickcss.value;
+      const result = await api.quickCss.set(sent);
       const failed = result?.ok === false;
+      if (!failed && quickcss.value === sent) quickDirty = false;
       quickState.textContent = failed ? ERROR_TEXT[result.code] ?? "Não salvo" : "salvo";
       quickState.classList.toggle("error", failed);
     } catch {
@@ -157,6 +172,142 @@ quickcss.addEventListener("input", () => {
     }
   }, 500);
 });
+// Plugins
+const SAFE_REASON = {
+  flag: "Você abriu com --teamsty-safe-mode.",
+  crashes: "O Teamsty fechou com erro duas vezes ao iniciar.",
+};
+const openSettings = new Set();
+const needsReload = new Set();
+const textTimers = new Map();
+
+function setPluginStatus(text, isError = false) {
+  const status = $("plugin-status");
+  status.textContent = text;
+  status.classList.toggle("error", isError);
+}
+
+async function saveSetting(plugin, key, value) {
+  try {
+    const result = await api.plugins.setSetting(plugin.id, key, value);
+    if (result?.ok === false) setPluginStatus("Valor inválido para essa configuração", true);
+    else setPluginStatus("");
+  } catch {
+    setPluginStatus("Algo deu errado", true);
+  }
+}
+
+function settingField(plugin, key, def) {
+  const fieldId = `set-${plugin.id}-${key}`;
+  const value = plugin.values[key];
+  let input;
+  if (def.type === "boolean") {
+    input = el("input", { type: "checkbox", className: "switch", role: "switch", checked: value === true,
+      on: { change: (e) => saveSetting(plugin, key, e.target.checked) } });
+  } else if (def.type === "select") {
+    input = el("select", { on: { change: (e) => {
+      const option = def.options.find((o) => String(o.value) === e.target.value);
+      if (option) saveSetting(plugin, key, option.value);
+    } } }, def.options.map((o) => el("option", { value: String(o.value), text: o.label, selected: o.value === value })));
+  } else if (def.type === "number") {
+    input = el("input", { type: "number", value: String(value), on: { change: (e) => {
+      const n = Number(e.target.value);
+      if (e.target.value !== "" && Number.isFinite(n)) saveSetting(plugin, key, n);
+    } } });
+  } else {
+    input = el("input", { type: "text", value, maxLength: 1000, spellcheck: false, on: { input: (e) => {
+      const timerKey = fieldId;
+      clearTimeout(textTimers.get(timerKey));
+      textTimers.set(timerKey, setTimeout(() => saveSetting(plugin, key, e.target.value), 500));
+    } } });
+  }
+  input.id = fieldId;
+  return [el("label", { htmlFor: fieldId, text: def.label }), input];
+}
+
+function pluginRow(plugin) {
+  const hasSettings = Object.keys(plugin.settings ?? {}).length > 0;
+  const tools = [];
+  if (hasSettings) {
+    const open = openSettings.has(plugin.id);
+    tools.push(el("button", { text: "Configurações", "aria-expanded": String(open), on: { click: () => {
+      if (openSettings.has(plugin.id)) openSettings.delete(plugin.id);
+      else openSettings.add(plugin.id);
+      renderPlugins();
+    } } }));
+  }
+  const meta = [plugin.version && `v${plugin.version}`, plugin.authors?.length && `por ${plugin.authors.join(", ")}`].filter(Boolean).join(", ");
+  const body = [
+    el("div", { className: "theme-name" }, [plugin.name, el("span", { className: "badge", text: "Oficial" })]),
+    ...(plugin.description ? [el("div", { className: "plugin-desc", text: plugin.description })] : []),
+    ...(meta ? [el("div", { className: "theme-meta", text: meta })] : []),
+    ...(plugin.error ? [el("div", { className: "plugin-error", text: plugin.error })] : []),
+  ];
+  const children = [
+    el("div", { className: "plugin-head" }, [
+      el("input", { type: "checkbox", className: "switch", role: "switch", checked: plugin.enabled, "aria-label": `Usar ${plugin.name}`,
+        disabled: plugin.valid === false,
+        on: { change: async (e) => {
+          e.target.disabled = true;
+          try {
+            await api.plugins.setEnabled(plugin.id, e.target.checked);
+            if (plugin.requiresReload) needsReload.add(plugin.id);
+          } catch {
+            setPluginStatus("Não foi possível mudar esse plugin", true);
+          }
+          renderPlugins();
+        } } }),
+      el("div", {}, body),
+      el("div", { className: "theme-tools" }, tools),
+    ]),
+  ];
+  if (hasSettings && openSettings.has(plugin.id)) {
+    children.push(el("div", { className: "plugin-settings" },
+      Object.entries(plugin.settings).flatMap(([key, def]) => settingField(plugin, key, def))));
+  }
+  if (needsReload.has(plugin.id)) {
+    children.push(el("button", { className: "reload primary", text: "Recarregar o Teams", on: { click: async () => {
+      needsReload.delete(plugin.id);
+      await api.plugins.reloadTeams();
+      renderPlugins();
+    } } }));
+  }
+  return el("li", { className: "plugin" }, children);
+}
+
+async function renderPlugins() {
+  const plugins = await api.plugins.list();
+  const focusedId = document.activeElement?.id;
+  const focusedLabel = document.activeElement?.getAttribute("aria-label");
+  $("plugin-list").replaceChildren(...plugins.map(pluginRow));
+  const again = (focusedId && document.getElementById(focusedId)) ||
+    (focusedLabel && document.querySelector(`[aria-label="${CSS.escape(focusedLabel)}"]`));
+  again?.focus();
+}
+
+api.plugins.onChanged(() => {
+  // Do not rebuild under someone typing in a settings field.
+  if (document.activeElement?.matches?.('.plugin-settings input[type="text"]')) return;
+  renderPlugins();
+});
+
+async function renderSafeMode() {
+  const state = await api.safeMode.get();
+  $("safe-banner").hidden = !state.active;
+  $("safe-reason").textContent = SAFE_REASON[state.reason] ?? "";
+}
+$("safe-exit").addEventListener("click", () => api.safeMode.exit());
+
+// General options
+const msteams = $("msteams");
+msteams.addEventListener("change", async () => {
+  try {
+    await api.general.setMsteams(msteams.checked);
+  } catch {
+    msteams.checked = !msteams.checked;
+  }
+});
+
 // About
 async function renderAbout() {
   const about = await api.about();
@@ -168,6 +319,9 @@ async function renderAbout() {
   repo.target = "_blank";
 }
 
+renderPlugins();
+renderSafeMode();
+api.general.get().then((g) => { msteams.checked = g.msteams === true; });
 renderThemes();
 api.quickCss.get().then((text) => { quickcss.value = text; });
 renderAbout();

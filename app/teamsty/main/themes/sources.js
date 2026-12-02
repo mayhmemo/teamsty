@@ -64,18 +64,36 @@ function fileThemes(themesDir) {
     });
 }
 
+function nameFromUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return String(url);
+  }
+  const last = parsed.pathname.split("/").pop();
+  if (!last) return parsed.hostname;
+  try {
+    return decodeURIComponent(last).replace(/\.css$/i, "") || parsed.hostname;
+  } catch {
+    return parsed.hostname;
+  }
+}
+
+// A link whose CSS was never downloaded (or was deleted) still lists, marked
+// missing, so it can be refreshed or removed; it adds nothing to the CSS.
 function urlThemes(cacheDir, urls) {
-  return urls.flatMap(({ id, url }) => {
+  return urls.map(({ id, url }) => {
     const cssPath = cacheFileFor(cacheDir, id);
+    let text;
     try {
-      const text = readSmallFile(cssPath);
-      if (text == null) return [];
-      const meta = parseCssMeta(text);
-      const fallback = decodeURIComponent(new URL(url).pathname.split("/").pop() || new URL(url).hostname).replace(/\.css$/i, "");
-      return [{ id, source: "url", ...meta, name: meta.name ?? fallback, cssPath, url }];
+      text = readSmallFile(cssPath);
     } catch {
-      return [];
+      text = null;
     }
+    if (text == null) return { id, source: "url", name: nameFromUrl(url), url, missing: true };
+    const meta = parseCssMeta(text);
+    return { id, source: "url", ...meta, name: meta.name ?? nameFromUrl(url), cssPath, url };
   });
 }
 
