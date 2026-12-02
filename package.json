@@ -1,22 +1,29 @@
 {
-  "name": "teams-for-linux",
-  "version": "2.33.1",
+  "name": "teamsty",
+  "productName": "Teamsty",
+  "version": "0.1.0",
   "main": "app/index.js",
-  "description": "Unofficial client for Microsoft Teams for Linux",
-  "homepage": "https://github.com/IsmaelMartinez/teams-for-linux",
+  "description": "Cliente do Microsoft Teams com temas e plugins, baseado no teams-for-linux",
+  "homepage": "https://github.com/mayhmemo/teamsty",
   "keywords": [
     "Teams",
     "Microsoft Teams"
   ],
   "repository": {
     "type": "git",
-    "url": "git+ssh://github.com/IsmaelMartinez/teams-for-linux"
+    "url": "git+https://github.com/mayhmemo/teamsty.git"
   },
   "author": {
     "name": "Ismael Martinez",
     "email": "ismaelmartinez@gmail.com",
     "url": "https://github.com/IsmaelMartinez/"
   },
+  "contributors": [
+    {
+      "name": "mayhmemo",
+      "url": "https://github.com/mayhmemo"
+    }
+  ],
   "license": "GPL-3.0-or-later",
   "scripts": {
     "postinstall": "electron-builder install-app-deps",
@@ -77,7 +84,7 @@
     "follow-redirects": "^1.16.2"
   },
   "build": {
-    "appId": "teams-for-linux",
+    "appId": "io.github.mayhmemo.teamsty",
     "files": [
       "app/**/*",
       "!app/customBackground/example${/*}",
@@ -108,13 +115,13 @@
       ],
       "category": "Chat;Network;Office",
       "packageCategory": "net",
-      "executableName": "teams-for-linux",
-      "synopsis": "Teams for Linux",
-      "description": "Unofficial Microsoft Teams client for Linux using Electron. It uses the Web App and wraps it as a standalone application using Electron.",
+      "executableName": "teamsty",
+      "synopsis": "Teamsty",
+      "description": "Cliente do Microsoft Teams com temas e plugins, baseado no teams-for-linux.",
       "desktop": {
         "entry": {
-          "Name": "Teams for Linux",
-          "Comment": "Unofficial client for Microsoft Teams for Linux"
+          "Name": "Teamsty",
+          "Comment": "Cliente do Microsoft Teams com temas e plugins"
         }
       },
       "target": [
@@ -125,7 +132,9 @@
       ],
       "publish": {
         "provider": "github",
-        "releaseType": "draft"
+        "owner": "mayhmemo",
+        "repo": "teamsty",
+        "releaseType": "release"
       },
       "releaseInfo": {
         "releaseNotesFile": "release-info.json"

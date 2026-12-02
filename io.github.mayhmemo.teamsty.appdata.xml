@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<component type="desktop-application">
+  <id>io.github.mayhmemo.teamsty</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0</project_license>
+  <name>Teamsty</name>
+  <summary>Cliente do Microsoft Teams com temas e plugins</summary>
+  <description>
+    <p>Teamsty é um fork do teams-for-linux com suporte a temas e plugins criados pela comunidade.</p>
+    <p>Este aplicativo é um cliente não oficial do Microsoft Teams.</p>
+  </description>
+  <url type="homepage">https://github.com/mayhmemo/teamsty</url>
+  <url type="bugtracker">https://github.com/mayhmemo/teamsty/issues</url>
+  <launchable type="desktop-id">teamsty.desktop</launchable>
+  <releases>
+    <release version="0.1.0" date="2026-12-02">
+      <description>
+        <ul>
+          <li>Primeira versão do Teamsty: identidade própria, roda ao lado do teams-for-linux.</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

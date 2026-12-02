@@ -59,6 +59,26 @@
     {
       "name": "identity-test-theme-menu",
       "file": "tests/unit/themeSelectionFlow.test.js"
+    },
+    {
+      "name": "branding",
+      "file": "package.json",
+      "json": {
+        "name": "teamsty",
+        "productName": "Teamsty",
+        "build.appId": "io.github.mayhmemo.teamsty",
+        "build.linux.executableName": "teamsty",
+        "build.linux.publish.owner": "mayhmemo",
+        "build.linux.publish.repo": "teamsty"
+      }
+    },
+    {
+      "name": "appdata-release-info",
+      "file": "scripts/generateReleaseInfo.js"
+    },
+    {
+      "name": "appdata-debian",
+      "file": "scripts/generateDebianChangelog.js"
     }
   ],
   "literals": {
