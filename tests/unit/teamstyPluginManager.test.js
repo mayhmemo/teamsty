@@ -1,0 +1,225 @@
+'use strict';
+
+const { describe, it, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createPluginManager } = require('../../app/teamsty/main/plugins/manager');
+
+function memoryStore(initial = {}) {
+  const data = structuredClone(initial);
+  return { data, get: (k, d) => (k in data ? structuredClone(data[k]) : d), set: (k, v) => { data[k] = structuredClone(v); } };
+}
+
+const fakeSafeStorage = {
+  isEncryptionAvailable: () => true,
+  encryptString: (t) => Buffer.from(t, 'utf8'),
+  decryptString: (b) => b.toString('utf8'),
+};
+
+describe('teamsty plugin manager', () => {
+  let root;
+  let pluginsDir;
+  let dataDir;
+  let store;
+  let sent;
+  let log;
+  let pages;
+
+  const plugin = (id, manifest = {}, files = {}) => {
+    const dir = path.join(pluginsDir, id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ id, name: id.toUpperCase(), version: '1.0.0', apiVersion: 1, ...manifest }));
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+  };
+  // native.js that records lifecycle calls in a global log shared with the test
+  const nativeSource = (body) => `module.exports = ${body};`;
+
+  const make = (opts = {}) => createPluginManager({ store, pluginsDir, dataDir, fetch: async () => null, safeStorage: fakeSafeStorage, pages, ...opts });
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'teamsty-mgr-'));
+    pluginsDir = path.join(root, 'plugins');
+    dataDir = path.join(root, 'data');
+    fs.mkdirSync(pluginsDir);
+    store = memoryStore();
+    sent = [];
+    log = [];
+    globalThis.__teamstyTestLog = log;
+    pages = {
+      broadcast: (channel, payload) => sent.push(['all', channel, payload]),
+      sendTo: (key, channel, payload) => sent.push([key, channel, payload]),
+    };
+  });
+
+  afterEach(() => {
+    delete globalThis.__teamstyTestLog;
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('plugins vêm desligados e aparecem na lista', () => {
+    plugin('bravo', { description: 'B' });
+    plugin('alfa', { settings: { on: { type: 'boolean', label: 'On', default: true } } });
+    const list = make().list();
+    assert.deepEqual(list.map((p) => [p.id, p.enabled, p.official, p.error]), [['alfa', false, true, null], ['bravo', false, true, null]]);
+    assert.deepEqual(list[0].values, { on: true });
+    assert.equal(list[1].description, 'B');
+  });
+
+  it('ligar dá start na parte nativa e avisa as páginas', async () => {
+    plugin('alfa', { native: 'native.js', page: 'page.js' }, {
+      'native.js': nativeSource(`{ start(ctx) { globalThis.__teamstyTestLog.push('start'); ctx.expose({ hi: () => 'oi' }); }, stop() { globalThis.__teamstyTestLog.push('stop'); } }`),
+      'page.js': '',
+    });
+    const mgr = make();
+    let changed = 0;
+    mgr.on('changed', () => changed++);
+    await mgr.setEnabled('alfa', true);
+    assert.deepEqual(log, ['start']);
+    assert.deepEqual(store.data.plugins.enabled, ['alfa']);
+    assert.equal(mgr.list()[0].enabled, true);
+    assert.equal(changed, 1);
+    const [, channel, payload] = sent.at(-1);
+    assert.equal(channel, 'teamsty:page:plugins');
+    assert.deepEqual(payload.map((p) => p.id), ['alfa']);
+    assert.equal(await mgr.call('alfa', 'hi', [], { profileKey: 'default' }), 'oi');
+  });
+
+  it('desligar dá stop e remove métodos expostos', async () => {
+    plugin('alfa', { native: 'native.js' }, {
+      'native.js': nativeSource(`{ start(ctx) { ctx.expose({ hi: () => 1 }); }, stop() { globalThis.__teamstyTestLog.push('stop'); } }`),
+    });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    await mgr.setEnabled('alfa', false);
+    assert.deepEqual(log, ['stop']);
+    assert.deepEqual(store.data.plugins.enabled, []);
+    await assert.rejects(mgr.call('alfa', 'hi', [], { profileKey: 'default' }), { code: 'not-available' });
+  });
+
+  it('start que lança marca erro e não derruba os outros', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    plugin('alfa', { native: 'native.js' }, { 'native.js': nativeSource(`{ start() { throw new Error('boom /home/fulano'); } }`) });
+    plugin('bravo', { native: 'native.js' }, { 'native.js': nativeSource(`{ start(ctx) { ctx.expose({ ok: () => true }); } }`) });
+    plugin('carlos', { native: 'native.js' }, { 'native.js': 'throw new Error("require falhou")' });
+    store = memoryStore({ plugins: { enabled: ['alfa', 'bravo', 'carlos'], settings: {} } });
+    const mgr = make();
+    await mgr.startAll();
+    const byId = Object.fromEntries(mgr.list().map((p) => [p.id, p]));
+    assert.equal(byId.alfa.error, 'Falhou ao iniciar');
+    assert.equal(byId.carlos.error, 'Falhou ao iniciar');
+    assert.equal(byId.alfa.enabled, true);
+    assert.equal(byId.bravo.error, null);
+    assert.equal(await mgr.call('bravo', 'ok', [], { profileKey: 'default' }), true);
+    await assert.rejects(mgr.call('alfa', 'x', [], { profileKey: 'default' }), { code: 'not-available' });
+    const logged = console.error.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
+    assert.ok(!logged.includes('fulano'));
+  });
+
+  it('start que nunca resolve vira erro em 5 s', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    plugin('alfa', { native: 'native.js' }, { 'native.js': nativeSource(`{ start() { return new Promise(() => {}); } }`) });
+    const mgr = make({ startTimeoutMs: 30 });
+    await mgr.setEnabled('alfa', true);
+    assert.equal(mgr.list()[0].error, 'Falhou ao iniciar');
+  });
+
+  it('call de método não exposto, de plugin desligado ou de outro plugin dá not-available', async () => {
+    plugin('alfa', { native: 'native.js' }, { 'native.js': nativeSource(`{ start(ctx) { ctx.expose({ a: () => 'a' }); } }`) });
+    plugin('bravo', { native: 'native.js' }, { 'native.js': nativeSource(`{ start(ctx) { ctx.expose({ b: () => 'b' }); } }`) });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    const caller = { profileKey: 'default' };
+    await assert.rejects(mgr.call('alfa', 'nada', [], caller), { code: 'not-available' });
+    await assert.rejects(mgr.call('alfa', 'b', [], caller), { code: 'not-available' });
+    await assert.rejects(mgr.call('bravo', 'b', [], caller), { code: 'not-available' });
+    await assert.rejects(mgr.call('alfa', 'toString', [], caller), { code: 'not-available' });
+    await assert.rejects(mgr.call('zulu', 'a', [], caller), { code: 'not-available' });
+  });
+
+  it('erro num método exposto vira plugin-error', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    plugin('alfa', { native: 'native.js' }, { 'native.js': nativeSource(`{ start(ctx) { ctx.expose({ bad: () => { throw new Error('x'); } }); } }`) });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    await assert.rejects(mgr.call('alfa', 'bad', [], { profileKey: 'default' }), { code: 'plugin-error' });
+  });
+
+  it('call passa caller e profileStorage do perfil certo', async () => {
+    plugin('alfa', { native: 'native.js' }, {
+      'native.js': nativeSource(`{ start(ctx) { ctx.expose({ count(call, by) { const n = call.profileStorage.get('n', 0) + by; call.profileStorage.set('n', n); return { n, who: call.caller.profileId }; } }); } }`),
+    });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    assert.deepEqual(await mgr.call('alfa', 'count', [1], { profileKey: 'default' }), { n: 1, who: 'default' });
+    assert.deepEqual(await mgr.call('alfa', 'count', [1], { profileKey: 'default' }), { n: 2, who: 'default' });
+    assert.deepEqual(await mgr.call('alfa', 'count', [5], { profileKey: 'work' }), { n: 5, who: 'work' });
+  });
+
+  it('setSetting inválido lança e não grava, válido avisa onChange', async () => {
+    plugin('alfa', { native: 'native.js', page: 'page.js', settings: { txt: { type: 'string', label: 'T', default: 'a' } } }, {
+      'native.js': nativeSource(`{ start(ctx) { globalThis.__teamstyTestLog.push(ctx.settings.get().txt); ctx.settings.onChange((v) => globalThis.__teamstyTestLog.push(v.txt)); } }`),
+      'page.js': '',
+    });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    assert.throws(() => mgr.setSetting('alfa', 'txt', 3), { code: 'invalid' });
+    assert.throws(() => mgr.setSetting('alfa', 'outra', 'x'), { code: 'invalid' });
+    assert.equal(store.data.plugins.settings.alfa, undefined);
+    mgr.setSetting('alfa', 'txt', 'b');
+    assert.deepEqual(log, ['a', 'b']);
+    assert.deepEqual(store.data.plugins.settings.alfa, { txt: 'b' });
+    assert.deepEqual(sent.at(-1)[2][0].values, { txt: 'b' });
+  });
+
+  it('emitTo manda só para o perfil pedido', async () => {
+    plugin('alfa', { native: 'native.js' }, {
+      'native.js': nativeSource(`{ start(ctx) { ctx.emit('todos', 1); ctx.emitTo('work', 'so-work', 2); } }`),
+    });
+    await make().setEnabled('alfa', true);
+    const events = sent.filter(([, ch]) => ch === 'teamsty:page:event');
+    assert.deepEqual(events, [
+      ['all', 'teamsty:page:event', { pluginId: 'alfa', event: 'todos', data: 1 }],
+      ['work', 'teamsty:page:event', { pluginId: 'alfa', event: 'so-work', data: 2 }],
+    ]);
+  });
+
+  it('modo seguro: nada inicia e pagePlugins vem vazio', async () => {
+    plugin('alfa', { native: 'native.js', page: 'page.js' }, {
+      'native.js': nativeSource(`{ start() { globalThis.__teamstyTestLog.push('start'); } }`),
+      'page.js': '',
+    });
+    store = memoryStore({ plugins: { enabled: ['alfa'], settings: {} } });
+    const mgr = make({ safeMode: true });
+    await mgr.startAll();
+    await mgr.setEnabled('alfa', true);
+    assert.deepEqual(log, []);
+    assert.deepEqual(mgr.pagePlugins(), []);
+    assert.equal(mgr.list()[0].enabled, true);
+  });
+
+  it('manifesto inválido aparece com erro e não liga', async () => {
+    plugin('alfa', { apiVersion: 9 });
+    const mgr = make();
+    assert.equal(mgr.list()[0].error, 'Requer uma versão mais nova do Teamsty');
+    await assert.rejects(mgr.setEnabled('alfa', true), { code: 'invalid' });
+    assert.equal(store.data.plugins, undefined);
+  });
+
+  it('pagePlugins traz CSS lido e valores; erro de página marca e desligar limpa', async () => {
+    plugin('alfa', { page: 'page.js', styles: ['a.css'], assets: ['img'], settings: { n: { type: 'number', label: 'N', default: 1 } } }, { 'page.js': '', 'a.css': '.a{}' });
+    fs.mkdirSync(path.join(pluginsDir, 'alfa', 'img'));
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    const [p] = mgr.pagePlugins();
+    assert.deepEqual([p.id, p.styles, p.values, p.frames], ['alfa', ['.a{}'], { n: 1 }, 'main']);
+    assert.equal(p.page, fs.realpathSync(path.join(pluginsDir, 'alfa', 'page.js')));
+    assert.deepEqual(p.assetsDirs, [fs.realpathSync(path.join(pluginsDir, 'alfa', 'img'))]);
+    mgr.reportPageError('alfa');
+    assert.equal(mgr.list()[0].error, 'Falhou na página');
+    mgr.reportPageError('zulu');
+    await mgr.setEnabled('alfa', false);
+    assert.equal(mgr.list()[0].error, null);
+  });
+});
