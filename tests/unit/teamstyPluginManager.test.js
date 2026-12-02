@@ -215,6 +215,7 @@ describe('teamsty plugin manager', () => {
     const [p] = mgr.pagePlugins();
     assert.deepEqual([p.id, p.styles, p.values, p.frames], ['alfa', ['.a{}'], { n: 1 }, 'main']);
     assert.equal(p.page, fs.realpathSync(path.join(pluginsDir, 'alfa', 'page.js')));
+    assert.equal(p.dir, fs.realpathSync(path.join(pluginsDir, 'alfa')));
     assert.deepEqual(p.assetsDirs, [fs.realpathSync(path.join(pluginsDir, 'alfa', 'img'))]);
     mgr.reportPageError('alfa');
     assert.equal(mgr.list()[0].error, 'Falhou na página');

@@ -122,6 +122,7 @@ function createPluginManager({
       .filter((m) => m && !nativeErrors.has(m.id) && (m.page || m.styles.length))
       .map((m) => ({
         id: m.id,
+        dir: m.dir,
         page: m.page,
         styles: m.styles.map((file) => {
           try {
