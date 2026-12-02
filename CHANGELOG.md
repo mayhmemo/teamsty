@@ -34,6 +34,10 @@
 
 * **deps-dev:** bump electron ([#3283](https://github.com/IsmaelMartinez/teams-for-linux/issues/3283)) ([df16d52](https://github.com/IsmaelMartinez/teams-for-linux/commit/df16d524656c90fd75bd4e1a87443bfe6861cd77))
 
+### Thanks
+
+Big thanks to @app/dependabot, @veselov, @vitorhmcorreia, @WorkProg for contributing to this release.
+
 ## [2.33.1](https://github.com/IsmaelMartinez/teams-for-linux/compare/v2.33.0...v2.33.1) (2026-11-26)
 
 
