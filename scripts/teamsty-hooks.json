@@ -1,0 +1,8 @@
+{
+  "hooks": [],
+  "literals": {
+    "pattern": "teams-for-linux|teams_for_linux|Teams for Linux",
+    "scan": "app",
+    "allow": []
+  }
+}
