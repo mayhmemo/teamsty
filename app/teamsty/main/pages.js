@@ -14,6 +14,12 @@ function createPageRegistry() {
     rememberProfile(wcId, profileId) {
       profiles.set(wcId, profileId);
     },
+    // Pop-outs and webview guests opened by a profile view belong to it.
+    rememberDescendant(wc, profileId) {
+      const id = wc.id;
+      profiles.set(id, profileId);
+      wc.once("destroyed", () => profiles.delete(id));
+    },
     add(wc) {
       if (live.has(wc.id)) return;
       live.set(wc.id, wc);

@@ -64,6 +64,7 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `preload` | `app/browser/preload.js` | Inicialização do lado da página |
 | `frames` | `app/mainAppWindow/index.js` | Iframes da janela principal |
 | `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários; lembra qual perfil é cada página (armazenamento por perfil dos plugins) |
+| `profiles-descendants` | `app/mainAppWindow/profileViewManager.js` | Pop-outs de um perfil secundário contam como desse perfil |
 | `ipc` | `app/security/ipcValidator.js` | Libera canais `teamsty:*` |
 | `ipc-sender` | `app/security/ipcValidator.js` | Canais `teamsty:*` só respondem a páginas do app (exceto `teamsty:page:*`) |
 

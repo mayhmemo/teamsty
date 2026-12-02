@@ -150,4 +150,20 @@ describe('teamsty profile hook', () => {
     wc.id = 9001;
     assert.equal(getPageRegistry().profileKeyOf(wc), 'perfil-x');
   });
+
+  it('janela aberta por um perfil (pop-out) usa o perfil dele e é esquecida ao fechar', () => {
+    const hooks = require('../../app/teamsty/main/hooks');
+    const { getPageRegistry } = require('../../app/teamsty/main/pages');
+    const child = fakeWc();
+    hooks.teamstyProfileDescendant(child, 'perfil-y');
+    assert.equal(getPageRegistry().profileKeyOf(child), 'perfil-y');
+    child.emit('destroyed');
+    assert.equal(getPageRegistry().profileKeyOf(child), 'default');
+  });
+
+  it('o gancho de pop-outs está no rastreio de descendentes do upstream', () => {
+    const source = require('node:fs').readFileSync(require.resolve('../../app/mainAppWindow/profileViewManager.js'), 'utf8');
+    const body = source.slice(source.indexOf('#trackDescendant(webContents, owner, details) {'));
+    assert.match(body.slice(0, 1200), /teamstyProfileDescendant\(webContents, owner\.profileId\)/);
+  });
 });
