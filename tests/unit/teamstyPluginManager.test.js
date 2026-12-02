@@ -224,4 +224,28 @@ describe('teamsty plugin manager', () => {
     await mgr.setEnabled('alfa', false);
     assert.equal(mgr.list()[0].error, null);
   });
+
+  it('ligar e desligar ao mesmo tempo termina desligado, sem parte nativa rodando', async () => {
+    plugin('alfa', { native: 'native.js' }, { 'native.js': 'module.exports = {};' });
+    let starts = 0;
+    let stops = 0;
+    const mod = {
+      start: () => { starts++; return new Promise((r) => setTimeout(r, 20)); },
+      stop: () => { stops++; },
+    };
+    const mgr = make({ requireFn: () => mod });
+    await Promise.all([mgr.setEnabled('alfa', true), mgr.setEnabled('alfa', false)]);
+    assert.equal(mgr.list()[0].enabled, false);
+    assert.equal(starts, stops);
+    await assert.rejects(mgr.call('alfa', 'x', [], { profileKey: 'default' }), { code: 'not-available' });
+  });
+
+  it('ligar duas vezes ao mesmo tempo inicia uma vez só', async () => {
+    plugin('alfa', { native: 'native.js' }, { 'native.js': 'module.exports = {};' });
+    let starts = 0;
+    const mod = { start: () => { starts++; return new Promise((r) => setTimeout(r, 20)); } };
+    const mgr = make({ requireFn: () => mod });
+    await Promise.all([mgr.setEnabled('alfa', true), mgr.setEnabled('alfa', true), mgr.startAll()]);
+    assert.equal(starts, 1);
+  });
 });

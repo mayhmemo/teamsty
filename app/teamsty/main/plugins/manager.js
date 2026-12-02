@@ -57,6 +57,18 @@ function createPluginManager({
   const running = new Map(); // id -> { mod, native }
   const nativeErrors = new Map();
   const pageErrors = new Map();
+  const chains = new Map(); // id -> promise of the last start/stop
+
+  // Starts and stops of one plugin run one after the other, and each brings
+  // the native part in line with the saved switch at that moment. Fast
+  // on/off clicks end in the last state, never with a stray instance.
+  function serial(id, fn) {
+    const next = (chains.get(id) ?? Promise.resolve()).then(fn, fn);
+    chains.set(id, next.catch(() => {}));
+    return next;
+  }
+
+  const sync = (id) => serial(id, () => (isEnabled(id) ? startNative(id) : stopNative(id)));
 
   const state = () => ({ enabled: [], settings: {}, ...store.get("plugins", {}) });
   const save = (next) => store.set("plugins", next);
@@ -175,11 +187,8 @@ function createPluginManager({
       if (on) enabled.push(id);
       save({ ...current, enabled });
       pageErrors.delete(id);
-      if (on) await startNative(id);
-      else {
-        nativeErrors.delete(id);
-        await stopNative(id);
-      }
+      if (!on) nativeErrors.delete(id);
+      await sync(id);
       notify();
     },
 
@@ -219,11 +228,11 @@ function createPluginManager({
     },
 
     async startAll() {
-      for (const id of state().enabled) await startNative(id);
+      for (const id of state().enabled) await sync(id);
     },
 
     async stopAll() {
-      for (const id of [...running.keys()]) await stopNative(id);
+      for (const id of [...running.keys()]) await serial(id, () => stopNative(id));
     },
 
     on: (name, fn) => events.on(name, fn),
