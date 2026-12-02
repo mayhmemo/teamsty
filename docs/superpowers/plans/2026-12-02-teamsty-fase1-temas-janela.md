@@ -376,7 +376,7 @@ Regras:
 
 ### Task 10: Verificação manual e entrega
 
-- [ ] **Step 1:** Criar `<userData>/themes/teste.css` com `/** @name Teste */ body { outline: 4px solid #ff6f91 !important; }`. Abrir o app com `NODE_OPTIONS=--use-system-ca npm run pack && ./dist/linux-unpacked/teamsty --no-sandbox`, com o log **fora** do repositório.
+- [ ] **Step 1:** Criar `<userData>/themes/teste.css` com `/** @name Teste */ body::after { content: ""; position: fixed; inset: 0; border: 6px solid #ff6f91; pointer-events: none; z-index: 2147483647; }` (um `outline` no `body` fica escondido sob as camadas do Teams). Abrir o app com `NODE_OPTIONS=--use-system-ca npm run pack && ./dist/linux-unpacked/teamsty --no-sandbox`, com o log **fora** do repositório.
 - [ ] **Step 2:** Com o usuário olhando:
   - abrir **Teamsty…** pelo menu e depois pelo atalho;
   - ligar "Teste" → a borda aparece sem reiniciar;
