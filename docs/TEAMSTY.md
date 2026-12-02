@@ -1,0 +1,96 @@
+# Teamsty: guia de manutenção do fork
+
+Teamsty é um fork do [teams-for-linux](https://github.com/IsmaelMartinez/teams-for-linux) com temas e plugins. O design completo está em [`docs/superpowers/specs/2026-12-02-teamsty-design.md`](superpowers/specs/2026-12-02-teamsty-design.md).
+
+A regra de ouro: **o código do Teamsty fica em arquivos do Teamsty**. Arquivos do upstream só recebem trechos pequenos entre marcadores, para que os merges do upstream continuem baratos.
+
+## Onde fica cada coisa
+
+| Caminho | O que é |
+|---|---|
+| `app/teamsty/` | Todo o código do Teamsty |
+| `app/teamsty/identity.js` | Nomes que diferem do teams-for-linux (D-Bus, `/etc`, `/tmp`, MQTT, desktop) |
+| `app/teamsty/main/hooks.js` | Único ponto que os arquivos do upstream chamam. Cada função captura os próprios erros |
+| `scripts/teamsty-check-hooks.mjs` + `scripts/teamsty-hooks.json` | Checagem dos ganchos e dos nomes do upstream (`npm run teamsty:check`) |
+| `scripts/teamsty-upstream-version.mjs` | Versão do upstream em que a `HEAD` se baseia |
+| `scripts/teamsty-icons.sh` + `build/teamsty-icon.svg` | Ícone (provisório) e geração dos PNGs |
+| `io.github.mayhmemo.teamsty.appdata.xml` | Metadados AppStream e notas de release do Teamsty |
+| `tests/unit/teamsty*.test.js` | Testes do Teamsty |
+| `.github/workflows/teamsty-*.yml` | CI, sync semanal e release |
+
+Os workflows do upstream continuam no repositório (apagá-los geraria conflito), mas ficam **desligados** no GitHub (`gh workflow disable`).
+
+## Ganchos no código do upstream
+
+Todo trecho do Teamsty em arquivo do upstream fica assim:
+
+```js
+// TEAMSTY-HOOK: identity-dbus
+const DEFAULT_BUS_NAME = require("../teamsty/identity").dbusName;
+// TEAMSTY-HOOK-END
+```
+
+O `package.json` não aceita comentários: lá o gancho `branding` é conferido por valor (nome, appId, publicação).
+
+Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
+
+| Gancho | Arquivo | Para quê |
+|---|---|---|
+| `identity-app`, `identity-desktop-name` | `app/index.js` | Nome do app e do `.desktop` |
+| `identity-etc`, `identity-etc-log`, `identity-etc-export` | `app/config/index.js` | `/etc/teamsty/config.json` |
+| `identity-idle-default`, `identity-mqtt` | `app/config/options.js` | Defaults do arquivo de inatividade e do MQTT |
+| `identity-idle` | `app/idle/monitor.js` | Fallback do arquivo de inatividade |
+| `identity-dbus` | `app/dbus/controlService.js` | Nome D-Bus |
+| `identity-desktop`, `identity-jobview-name` | `app/downloadManager/jobViewEmitter.js` | Nome e ícone no progresso de downloads (KDE) |
+| `identity-menu` | `app/menus/appMenu.js` | Título do menu |
+| `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
+| `identity-test-dbus`, `identity-test-theme-menu` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
+| `branding` | `package.json` | Nome, appId, publicação |
+| `appdata-release-info`, `appdata-debian` | `scripts/generate*.js` | Notas de release a partir do appdata do Teamsty |
+| `main-init` | `app/index.js` | Inicialização do Teamsty no processo principal |
+| `preload` | `app/browser/preload.js` | Inicialização do lado da página |
+| `frames` | `app/mainAppWindow/index.js` | Iframes da janela principal |
+| `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários |
+| `ipc` | `app/security/ipcValidator.js` | Libera canais `teamsty:*` |
+
+Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-hooks.json`, cada um com o motivo. O mais relevante: `app/menus/themeIcon.js` (ícone personalizado) continua com o nome do upstream.
+
+## Como sincronizar com o upstream
+
+Toda segunda-feira o workflow **Teamsty sync** espelha `upstream/main` na branch `upstream-sync` e abre (ou atualiza) o PR "Sync com o teams-for-linux X.Y.Z". O **Teamsty CI** roda sobre o resultado do merge.
+
+- **Sem conflito e CI verde:** faça o merge com **Create a merge commit**. Nunca use squash nem rebase: o histórico do upstream precisa entrar inteiro para os próximos merges funcionarem.
+- **Com conflito** (o PR fica como rascunho, com a lista de arquivos):
+
+  ```sh
+  git fetch upstream
+  git checkout -b sync/$(date +%F) origin/main
+  git merge upstream/main
+  # resolva os conflitos
+  npm run lint && npm run test:unit && npm run teamsty:check
+  git push -u origin HEAD   # e abra um PR para a main (merge commit)
+  ```
+
+### Conflitos esperados
+
+- **`"version"` no `package.json` e no `package-lock.json`** (4 linhas), a cada release do upstream: mantenha sempre a versão do Teamsty.
+- **Trechos entre marcadores:** mantenha o gancho e reaplique em volta dele a mudança que o upstream fez.
+- Se o `teamsty:check` acusar `identity literal`, o upstream criou um nome fixo novo. Troque-o por um valor do `identity.js` (com marcador) ou, se ele não atrapalhar rodar os dois apps juntos, inclua na `allow` com o motivo.
+- Se acusar `missing hook`, o upstream mexeu no trecho em volta do gancho: recoloque o gancho no lugar equivalente.
+
+## Como lançar uma versão
+
+1. Suba `version` no `package.json` e no `package-lock.json` (`npm version X.Y.Z --no-git-tag-version`).
+2. Adicione um `<release version="X.Y.Z" date="AAAA-MM-DD">` no topo de `io.github.mayhmemo.teamsty.appdata.xml`, com as novidades. Sem isso, o build falha.
+3. Commit, merge na `main`, depois `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. O workflow **Teamsty release** gera os pacotes Linux x64, publica a release e anota "Baseado no teams-for-linux X.Y.Z".
+
+## Ambiente local
+
+- `npm ci` não baixa mais o binário do Electron. Rode `npx install-electron --no` depois.
+- Atrás de proxy com certificado próprio: `NODE_OPTIONS=--use-system-ca npx install-electron --no` (o mesmo vale para `npm run pack`).
+- Os docs gerados do upstream (`npm run generate-config-docs`) **não** são regenerados no fork, para não criar conflito em `docs-site/`.
+
+## Falhas herdadas do upstream
+
+Nenhuma na linha de base (upstream `4aec1c13`: lint ok, 1500 testes unitários passando).

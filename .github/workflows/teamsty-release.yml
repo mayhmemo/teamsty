@@ -1,0 +1,56 @@
+# Teamsty release: push a tag vX.Y.Z matching package.json to build the Linux
+# x64 packages and publish them to this fork's GitHub releases (the feed the
+# auto-updater reads).
+name: Teamsty release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Tag must match package.json
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - name: Upstream base version
+        id: upstream
+        run: |
+          git remote add upstream https://github.com/IsmaelMartinez/teams-for-linux.git
+          git fetch upstream main
+          echo "version=$(node scripts/teamsty-upstream-version.mjs)" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm run postinstall
+
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run dist:linux:x64 -- --publish always
+
+      - name: Note the upstream base in the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPSTREAM_VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+          printf '%s\n\nBaseado no teams-for-linux %s.\n' "$body" "$UPSTREAM_VERSION" | gh release edit "$GITHUB_REF_NAME" --notes-file -
