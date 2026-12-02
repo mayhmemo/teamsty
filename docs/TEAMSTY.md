@@ -57,17 +57,87 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
 | `identity-test-dbus`, `identity-test-theme-menu`, `identity-test-theme-icon` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
 | `ipc-test-allowlist` | `tests/unit/ipcValidator.test.js` | Canais `teamsty:*` são liberados por padrão, não pela lista do upstream |
-| `protocols` | `app/index.js` | Não toma os links `msteams://` por padrão |
+| `protocols` | `app/index.js` | Só toma os links `msteams://` se a opção "Links do Teams" (aba Sobre) estiver ligada |
 | `branding` | `package.json` | Nome, `desktopName`, appId, publicação |
 | `appdata-release-info`, `appdata-debian` | `scripts/generate*.js` | Notas de release a partir do appdata do Teamsty |
 | `main-init` | `app/index.js` | Inicialização do Teamsty no processo principal |
 | `preload` | `app/browser/preload.js` | Inicialização do lado da página |
 | `frames` | `app/mainAppWindow/index.js` | Iframes da janela principal |
-| `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários |
+| `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários; lembra qual perfil é cada página (armazenamento por perfil dos plugins) |
 | `ipc` | `app/security/ipcValidator.js` | Libera canais `teamsty:*` |
 | `ipc-sender` | `app/security/ipcValidator.js` | Canais `teamsty:*` só respondem a páginas do app (exceto `teamsty:page:*`) |
 
 Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-hooks.json`, cada um com o motivo.
+
+## Plugins
+
+Plugins oficiais ficam em `app/teamsty/plugins/<id>/`, vêm com o app e são revisados. O `exemplo` é a referência viva de tudo abaixo.
+
+### Formato
+
+`plugin.json` (validado por `app/teamsty/main/plugins/manifest.js`):
+
+| Campo | Regra |
+|---|---|
+| `id` | `[a-z0-9][a-z0-9-]{1,31}`, igual ao nome da pasta |
+| `name`, `version` | Obrigatórios |
+| `description`, `authors` | Opcionais |
+| `apiVersion` | `1`. Outro valor: "Requer uma versão mais nova do Teamsty" |
+| `page` | JS da parte que roda dentro do Teams |
+| `native` | JS da parte que roda no processo principal |
+| `styles` | Lista de CSS injetados com o plugin ligado |
+| `assets` | Pastas que a página pode ler com `ctx.assetUrl` |
+| `frames` | `"main"` (padrão) ou `"all"` |
+| `settings` | `{ chave: { type, label, default, options? } }`, com `type` `boolean`, `string` (até 1000 caracteres), `number` ou `select`. A janela gera o formulário sozinha |
+| `requiresReload` | `true` mostra "Recarregar o Teams" ao ligar ou desligar |
+
+Todo caminho precisa ficar dentro da pasta do plugin (links simbólicos para fora são recusados).
+
+### Parte nativa (`native`)
+
+```js
+module.exports = {
+  start(ctx) { /* até 5 s */ },
+  stop() { /* até 5 s */ },
+};
+```
+
+`ctx`:
+
+- `expose({ metodo(call, ...args) {} })`: métodos que a página chama. `call` traz `caller.profileId`, `profileStorage` e `profileSecrets` do perfil que chamou;
+- `emit(evento, dados)` para todas as páginas, `emitTo(perfil, evento, dados)` para um perfil;
+- `storage` e `secrets` globais (`get(chave, padrão)`, `set`, `delete`). `secrets` usa o `safeStorage` do Electron e falha com `secrets-unavailable` sem chaveiro;
+- `fetch` (rede do Electron), `cacheDir`, `settings.get()`/`settings.onChange(fn)`, `log.info/warn/error`.
+
+Uma exceção no `start` marca o plugin com "Falhou ao iniciar" e não afeta os outros. Um método que lança erro chega à página com o código `plugin-error`.
+
+### Parte de página (`page`)
+
+Exporta `start(ctx)` e `stop()`. `ctx`:
+
+- `native.call(metodo, ...args)` (Promise; erro com `code` `not-available` ou `plugin-error`) e `native.on(evento, fn)`;
+- `settings.get()`/`settings.onChange(fn)`, ao vivo;
+- `injectCSS(css)`, `assetUrl(caminho)` (vira `data:` URL), `observe(seletor, fn)` (para cada elemento que aparece, com um único `MutationObserver` para todos os plugins), `log`.
+
+Tudo que o `ctx` registra é desfeito ao desligar. Regras da página:
+
+- O Teams exige **Trusted Types**: nada de `innerHTML` ou scripts inline. Monte o DOM com `createElement` e `textContent`. Imagens `data:` e `blob:` funcionam;
+- O preload divide o mundo JS com a página (`contextIsolation: false`). Todo arquivo começa com `"use strict"` e nada vai para `window`;
+- Uma exceção em `start` ou num callback marca "Falhou na página". O plugin não é reiniciado até ser desligado e ligado de novo.
+
+### Modo seguro
+
+Abrir com `--teamsty-safe-mode`, ou duas aberturas seguidas que não chegam a 20 s, desliga plugins e temas sem perder nada salvo. A janela do Teamsty mostra uma faixa com "Sair do modo seguro". O estado fica em `<userData>/teamsty-startup.json`.
+
+### Onde ficam os dados
+
+Em `<userData>/teamsty-plugins/<id>/`:
+
+- `storage.json` e `secrets.json` (globais);
+- `cache/`;
+- `profiles/<perfil>/storage.json` e `profiles/<perfil>/secrets.json`.
+
+Quais plugins estão ligados e as configurações ficam em `<userData>/teamsty.json`.
 
 ## Como sincronizar com o upstream
 
