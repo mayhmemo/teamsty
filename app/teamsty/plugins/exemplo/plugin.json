@@ -1,0 +1,24 @@
+{
+  "id": "exemplo",
+  "name": "Exemplo",
+  "description": "Mostra um selo ao lado da sua foto e conta os cliques, por perfil.",
+  "version": "1.0.0",
+  "authors": ["Teamsty"],
+  "apiVersion": 1,
+  "page": "page.js",
+  "native": "native.js",
+  "styles": ["style.css"],
+  "settings": {
+    "texto": { "type": "string", "label": "Texto do selo", "default": "Tasty" },
+    "cor": {
+      "type": "select",
+      "label": "Cor",
+      "default": "rosa",
+      "options": [
+        { "value": "rosa", "label": "Rosa" },
+        { "value": "roxo", "label": "Roxo" }
+      ]
+    },
+    "mostrar": { "type": "boolean", "label": "Mostrar o selo", "default": true }
+  }
+}
