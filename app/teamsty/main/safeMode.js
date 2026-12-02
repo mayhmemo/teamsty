@@ -1,6 +1,8 @@
 // Safe mode (spec 7.6): start without plugins and themes when asked with
 // --teamsty-safe-mode, or after two starts in a row that never reached 20 s
-// of use (the app crashed while starting). A normal quit counts as healthy.
+// of use (the app crashed while starting). A normal quit counts as healthy,
+// unless a Teams page crashed first (upstream quits the app when that
+// happens, which would otherwise look like a clean exit).
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -36,8 +38,9 @@ function createSafeMode({ argv = process.argv, file, timeoutMs = HEALTHY_AFTER_M
   write(file, { pending: true, failures });
 
   let healthy = false;
+  let crashed = false;
   function markHealthy() {
-    if (healthy) return;
+    if (healthy || crashed) return;
     healthy = true;
     write(file, { pending: false, failures: 0 });
   }
@@ -47,6 +50,9 @@ function createSafeMode({ argv = process.argv, file, timeoutMs = HEALTHY_AFTER_M
     active: reason !== null,
     reason,
     markHealthy,
+    markCrashed() {
+      if (!healthy) crashed = true;
+    },
     exitArgs: () => argv.slice(1).filter((arg) => arg !== FLAG),
   };
 }

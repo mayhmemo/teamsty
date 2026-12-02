@@ -54,6 +54,23 @@ describe('teamsty safe mode', () => {
     assert.equal(make().active, false);
   });
 
+  it('página que cai antes de 20 s não conta como saída saudável', () => {
+    const safe = make();
+    safe.markCrashed();
+    safe.markHealthy();
+    assert.deepEqual(read(), { pending: true, failures: 0 });
+    assert.equal(make().active, false);
+    make().markCrashed();
+    assert.equal(make().reason, 'crashes');
+  });
+
+  it('queda depois de 20 s não muda nada', () => {
+    const safe = make();
+    timers[0][0]();
+    safe.markCrashed();
+    assert.deepEqual(read(), { pending: false, failures: 0 });
+  });
+
   it('exitArgs tira a flag', () => {
     const s = make(['/opt/teamsty', '--x', '--teamsty-safe-mode']);
     assert.deepEqual(s.exitArgs(), ['--x']);

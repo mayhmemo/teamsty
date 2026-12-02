@@ -66,6 +66,9 @@ function init({ app, ipcMain, config } = {}) {
   });
 
   manager.startAll().catch((err) => console.error(`[teamsty] Plugin start failed (${err?.name})`));
+  app.on("render-process-gone", (_event, _wc, details) => {
+    if (details?.reason !== "clean-exit") safeMode.markCrashed();
+  });
   app.on("will-quit", () => {
     manager.stopAll().catch(() => {});
     safeMode.markHealthy();
