@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teamsty</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="64 64 896 896" aria-hidden="true">
+        <rect x="64" y="64" width="896" height="896" rx="220" fill="#6b4ce6"/>
+        <path d="M232 440 Q512 760 792 440 Q512 560 232 440 Z" fill="#2a1a5e"/>
+        <path d="M232 440 Q512 760 792 440" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round"/>
+        <path d="M432 560 Q432 800 540 800 Q648 800 640 560 Z" fill="#ff6f91"/>
+        <circle cx="372" cy="330" r="46" fill="#fff"/>
+        <circle cx="652" cy="330" r="46" fill="#fff"/>
+      </svg>
+      <span class="wordmark">Teamsty</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Seções">
+      <button role="tab" id="tab-temas" aria-controls="panel-temas" aria-selected="true">Temas</button>
+      <button role="tab" id="tab-sobre" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">Sobre</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas">
+      <div class="actions">
+        <button id="add-url" class="primary">Adicionar link</button>
+        <button id="import-file">Importar arquivo…</button>
+        <button id="open-folder" class="quiet">Abrir pasta de temas</button>
+      </div>
+
+      <form id="url-form" class="url-form" hidden>
+        <label for="url-input">Link do tema (.css)</label>
+        <div class="url-row">
+          <input id="url-input" type="url" placeholder="https://exemplo.com/tema.css" autocomplete="off" spellcheck="false">
+          <button type="submit" class="primary">Adicionar</button>
+          <button type="button" id="url-cancel" class="quiet">Cancelar</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <ul id="theme-list" class="theme-list" aria-label="Temas"></ul>
+      <p class="note">Temas por link podem carregar imagens e fontes de outros sites.</p>
+
+      <h2 class="section-title"><label for="quickcss">QuickCSS</label></h2>
+      <p class="hint">Aplicado depois de todos os temas, enquanto você digita.</p>
+      <div class="editor">
+        <textarea id="quickcss" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/* seu CSS aqui */"></textarea>
+        <span id="quickcss-state" class="saved" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="panel-sobre" role="tabpanel" aria-labelledby="tab-sobre" hidden>
+      <dl class="about">
+        <dt>Versão</dt><dd id="about-version">…</dd>
+        <dt>Base</dt><dd id="about-upstream">…</dd>
+        <dt>Código</dt><dd><a id="about-repo" href="#">…</a></dd>
+      </dl>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

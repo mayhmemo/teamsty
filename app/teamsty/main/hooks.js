@@ -35,4 +35,9 @@ function teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, opt
   });
 }
 
-module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad };
+// "Teamsty…" menu item.
+function teamstyOpenWindow(parentWindow) {
+  guard("open window", () => require("./window").openTeamstyWindow(parentWindow));
+}
+
+module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad, teamstyOpenWindow };

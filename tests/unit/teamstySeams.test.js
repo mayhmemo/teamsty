@@ -64,6 +64,17 @@ describe('teamsty seams', () => {
       }
     });
 
+    it('teamstyOpenWindow não lança fora do Electron', () => {
+      const hooks = require('../../app/teamsty/main/hooks');
+      const error = console.error;
+      console.error = () => {};
+      try {
+        assert.doesNotThrow(() => hooks.teamstyOpenWindow(null));
+      } finally {
+        console.error = error;
+      }
+    });
+
     it('frames.onFrameLoaded não lança com argumentos mínimos', () => {
       const frames = require('../../app/teamsty/main/frames');
       assert.doesNotThrow(() => frames.onFrameLoaded({}, { profileId: null }));

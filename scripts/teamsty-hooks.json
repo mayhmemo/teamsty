@@ -198,6 +198,11 @@
         "file": "package.json",
         "line": "\"summary\": \"Teams for Linux\"",
         "why": "Snap fora da v1"
+      },
+      {
+        "file": "app/teamsty/settings-ui/app.js",
+        "line": "Baseado no teams-for-linux",
+        "why": "Aba Sobre: nomeia o projeto de base, não é identidade do app"
       }
     ]
   }
