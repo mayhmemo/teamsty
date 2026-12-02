@@ -1,9 +1,8 @@
-// Called for every non-main frame that finishes loading, in the root window
-// and in profile views. Phase 0: an empty seam; themes and page plugins are
-// injected here in later phases.
-function onFrameLoaded(webFrame, { profileId = null } = {}) {
-  void webFrame;
+// Called for every frame that finishes loading, in the root window and in
+// profile views (main frames included). Themes are applied here.
+function onFrameLoaded(webFrame, { isMainFrame = false, profileId = null } = {}) {
   void profileId;
+  return require("./themes").getInjector().attachFrame(webFrame, { isMainFrame });
 }
 
 module.exports = { onFrameLoaded };

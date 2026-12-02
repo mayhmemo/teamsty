@@ -1075,15 +1075,16 @@ function onDidFrameFinishLoad(
 ) {
   console.debug("did-frame-finish-load", event, isMainFrame);
 
+  // TEAMSTY-HOOK: frames
+  require("../teamsty/main/hooks").teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, { profileId: null });
+  // TEAMSTY-HOOK-END
+
   if (isMainFrame) {
     return; // We want to insert CSS only into the Teams V2 content iframe
   }
 
   const wf = webFrameMain.fromId(frameProcessId, frameRoutingId);
   customCSS.onDidFrameFinishLoad(wf, config, appConfig.customCSSPath);
-  // TEAMSTY-HOOK: frames
-  require("../teamsty/main/hooks").teamstyFrameLoaded(wf, { profileId: null });
-  // TEAMSTY-HOOK-END
 }
 
 function restoreWindow() {
