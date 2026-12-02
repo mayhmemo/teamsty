@@ -155,6 +155,7 @@ function createPluginManager({
             version: m?.version ?? "",
             authors: m?.authors ?? [],
             official: true,
+            valid: result.ok,
             enabled: enabled.has(id),
             error: result.ok ? (nativeErrors.get(id) ?? pageErrors.get(id) ?? null) : result.error,
             settings: m?.settings ?? {},

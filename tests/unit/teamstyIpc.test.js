@@ -137,3 +137,87 @@ describe('teamsty ipc', () => {
     assert.strictEqual(sent.length, 1);
   });
 });
+
+describe('teamsty plugin ipc', () => {
+  const { registerPluginIpc, PLUGIN_CHANNELS } = require('../../app/teamsty/main/ipc');
+  let handlers;
+  let calls;
+  let sent;
+  let manager;
+  let relaunched;
+  let reloaded;
+  const ipcMain = { handle: (ch, fn) => handlers.set(ch, fn) };
+  const invoke = (ch, ...args) => handlers.get(ch)({ sender: {} }, ...args);
+
+  beforeEach(() => {
+    handlers = new Map();
+    calls = [];
+    sent = [];
+    relaunched = [];
+    reloaded = 0;
+    const events = new EventEmitter();
+    manager = {
+      list: () => [{ id: 'alfa' }],
+      setEnabled: async (...a) => { calls.push(['setEnabled', ...a]); },
+      setSetting: (id, key, value) => {
+        calls.push(['setSetting', id, key, value]);
+        if (value === 'ruim') throw Object.assign(new Error('x'), { code: 'invalid' });
+      },
+      on: (n, fn) => events.on(n, fn),
+      emit: (n) => events.emit(n),
+    };
+    const page = { isDestroyed: () => false, reload: () => reloaded++ };
+    registerPluginIpc({
+      ipcMain,
+      manager,
+      pages: { all: () => [page, page] },
+      safeMode: { active: true, reason: 'flag', exitArgs: () => ['--x'], markHealthy: () => calls.push(['healthy']) },
+      app: { relaunch: (o) => relaunched.push(o), exit: (c) => relaunched.push(['exit', c]) },
+      general: { get: () => ({ msteams: false }), setMsteams: (on) => calls.push(['msteams', on]) },
+      getWindow: () => ({ isDestroyed: () => false, webContents: { send: (...a) => sent.push(a) } }),
+    });
+  });
+
+  it('registra os canais novos', () => {
+    const expected = ['teamsty:plugins:list', 'teamsty:plugins:set-enabled', 'teamsty:plugins:set-setting', 'teamsty:plugins:reload-teams',
+      'teamsty:general:get', 'teamsty:general:set-msteams', 'teamsty:safe-mode:get', 'teamsty:safe-mode:exit'];
+    assert.deepStrictEqual([...handlers.keys()].sort(), [...expected].sort());
+    assert.deepStrictEqual([...PLUGIN_CHANNELS].sort(), [...expected].sort());
+  });
+
+  it('set-enabled valida e repassa', async () => {
+    await assert.rejects(async () => invoke('teamsty:plugins:set-enabled', 'alfa', 'sim'), TypeError);
+    await invoke('teamsty:plugins:set-enabled', 'alfa', true);
+    assert.deepStrictEqual(calls, [['setEnabled', 'alfa', true]]);
+  });
+
+  it('set-setting inválido devolve invalid', async () => {
+    assert.deepStrictEqual(await invoke('teamsty:plugins:set-setting', 'alfa', 'txt', 'ruim'), { ok: false, code: 'invalid' });
+    assert.deepStrictEqual(await invoke('teamsty:plugins:set-setting', 'alfa', 'txt', 'bom'), { ok: true });
+    await assert.rejects(async () => invoke('teamsty:plugins:set-setting', 'alfa', 3, 'x'), TypeError);
+  });
+
+  it('set-msteams exige boolean', async () => {
+    await assert.rejects(async () => invoke('teamsty:general:set-msteams', 'true'), TypeError);
+    await invoke('teamsty:general:set-msteams', true);
+    assert.deepStrictEqual(calls, [['msteams', true]]);
+    assert.deepStrictEqual(await invoke('teamsty:general:get'), { msteams: false });
+  });
+
+  it('reload-teams recarrega cada página', async () => {
+    await invoke('teamsty:plugins:reload-teams');
+    assert.equal(reloaded, 2);
+  });
+
+  it('changed do manager chega à janela', () => {
+    manager.emit('changed');
+    assert.deepStrictEqual(sent, [['teamsty:plugins:changed']]);
+  });
+
+  it('safe-mode:exit reinicia sem a flag', async () => {
+    assert.deepStrictEqual(await invoke('teamsty:safe-mode:get'), { active: true, reason: 'flag' });
+    await invoke('teamsty:safe-mode:exit');
+    assert.deepStrictEqual(relaunched, [{ args: ['--x'] }, ['exit', 0]]);
+    assert.deepStrictEqual(calls, [['healthy']]);
+  });
+});

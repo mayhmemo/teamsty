@@ -21,13 +21,27 @@
       <span class="wordmark">Teamsty</span>
     </div>
     <nav class="tabs" role="tablist" aria-label="Seções">
-      <button role="tab" id="tab-temas" aria-controls="panel-temas" aria-selected="true">Temas</button>
+      <button role="tab" id="tab-plugins" aria-controls="panel-plugins" aria-selected="true">Plugins</button>
+      <button role="tab" id="tab-temas" aria-controls="panel-temas" aria-selected="false" tabindex="-1">Temas</button>
       <button role="tab" id="tab-sobre" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">Sobre</button>
     </nav>
   </header>
 
+  <div id="safe-banner" class="safe-banner" role="alert" hidden>
+    <div>
+      <strong>Modo seguro: plugins e temas estão desligados.</strong>
+      <span id="safe-reason"></span>
+    </div>
+    <button id="safe-exit" class="primary">Sair do modo seguro</button>
+  </div>
+
   <main>
-    <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas">
+    <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins">
+      <p id="plugin-status" class="status" role="status" aria-live="polite"></p>
+      <ul id="plugin-list" class="plugin-list" aria-label="Plugins"></ul>
+    </section>
+
+    <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas" hidden>
       <div class="actions">
         <button id="add-url" class="primary">Adicionar link</button>
         <button id="import-file">Importar arquivo…</button>
@@ -62,6 +76,13 @@
         <dt>Base</dt><dd id="about-upstream">…</dd>
         <dt>Código</dt><dd><a id="about-repo" href="#">…</a></dd>
       </dl>
+
+      <h2 class="section-title">Links do Teams</h2>
+      <label class="option">
+        <input type="checkbox" id="msteams" class="switch" role="switch">
+        <span>Abrir links msteams:// no Teamsty</span>
+      </label>
+      <p class="hint">Desligado, os links continuam abrindo no app que já cuida deles.</p>
     </section>
   </main>
   <script src="app.js"></script>

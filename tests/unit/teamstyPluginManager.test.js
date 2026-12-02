@@ -203,6 +203,7 @@ describe('teamsty plugin manager', () => {
     plugin('alfa', { apiVersion: 9 });
     const mgr = make();
     assert.equal(mgr.list()[0].error, 'Requer uma versão mais nova do Teamsty');
+    assert.equal(mgr.list()[0].valid, false);
     await assert.rejects(mgr.setEnabled('alfa', true), { code: 'invalid' });
     assert.equal(store.data.plugins, undefined);
   });

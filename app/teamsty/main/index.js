@@ -44,6 +44,19 @@ function init({ app, ipcMain, config } = {}) {
     dialog,
     getWindow: () => require("./window").getTeamstyWindow(),
   });
+  const protocols = require("./protocols");
+  require("./ipc").registerPluginIpc({
+    ipcMain,
+    manager,
+    pages,
+    safeMode,
+    app,
+    general: {
+      get: () => ({ msteams: protocols.readMsteamsSetting({ store }) }),
+      setMsteams: (on) => protocols.setMsteamsEnabled(on, { store }),
+    },
+    getWindow: () => require("./window").getTeamstyWindow(),
+  });
   require("./pageIpc").registerPageIpc({
     ipcMain,
     manager,
