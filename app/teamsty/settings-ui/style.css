@@ -122,6 +122,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .theme-name { font-weight: 600; overflow-wrap: anywhere; }
 .theme-meta { font-size: 13px; color: var(--muted); }
+.theme-meta.error { color: var(--danger); }
+.badge.missing { color: var(--danger); }
 .badge {
   display: inline-block;
   font-size: 12px;

@@ -75,7 +75,7 @@ describe('teamsty theme sources', () => {
     assert.equal(byId(list(), 'file:link.css'), undefined);
   });
 
-  it('lista temas por link só quando há cache', () => {
+  it('lista temas por link; sem cache aparecem como missing', () => {
     const urls = [
       { id: 'url:aaaaaaaaaaaa', url: 'https://example.com/themes/noite.css' },
       { id: 'url:bbbbbbbbbbbb', url: 'https://example.com/sem-cache.css' },
@@ -86,6 +86,15 @@ describe('teamsty theme sources', () => {
     assert.equal(theme.source, 'url');
     assert.equal(theme.name, 'noite');
     assert.equal(theme.url, 'https://example.com/themes/noite.css');
-    assert.equal(byId(themes, 'url:bbbbbbbbbbbb'), undefined);
+    assert.equal(theme.missing, undefined);
+    const missing = byId(themes, 'url:bbbbbbbbbbbb');
+    assert.equal(missing.missing, true);
+    assert.equal(missing.name, 'sem-cache');
+  });
+
+  it('link com % malformado aparece com o host', () => {
+    fs.writeFileSync(path.join(cacheDir, 'url-cccccccccccc.css'), 'body{}');
+    const theme = byId(list([{ id: 'url:cccccccccccc', url: 'https://cdn.example.com/%E0%A4%A.css' }]), 'url:cccccccccccc');
+    assert.equal(theme.name, 'cdn.example.com');
   });
 });

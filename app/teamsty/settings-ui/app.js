@@ -89,13 +89,19 @@ function themeRow(theme, index, enabledCount) {
       el("button", { text: "Remover", on: { click: () => run(() => api.themes.removeUrl(theme.id), { success: `${theme.name} removido` }) } }),
     );
   }
-  const meta = [theme.author && `por ${theme.author}`, theme.description].filter(Boolean).join(". ");
+  const meta = theme.missing
+    ? "Não foi baixado. Clique em Atualizar para tentar de novo."
+    : [theme.author && `por ${theme.author}`, theme.description].filter(Boolean).join(". ");
   return el("li", { className: theme.enabled ? "theme on" : "theme" }, [
     el("input", { type: "checkbox", className: "switch", role: "switch", checked: theme.enabled, "aria-label": `Usar ${theme.name}`,
       on: { change: (e) => run(() => api.themes.setEnabled(theme.id, e.target.checked)) } }),
     el("div", {}, [
-      el("div", { className: "theme-name" }, [theme.name, el("span", { className: "badge", text: SOURCE_LABEL[theme.source] ?? theme.source })]),
-      ...(meta ? [el("div", { className: "theme-meta", text: meta })] : []),
+      el("div", { className: "theme-name" }, [
+        theme.name,
+        el("span", { className: "badge", text: SOURCE_LABEL[theme.source] ?? theme.source }),
+        ...(theme.missing ? [el("span", { className: "badge missing", text: "Sem cópia" })] : []),
+      ]),
+      ...(meta ? [el("div", { className: theme.missing ? "theme-meta error" : "theme-meta", text: meta })] : []),
     ]),
     el("div", { className: "theme-tools" }, tools),
   ]);
@@ -109,7 +115,13 @@ async function renderThemes() {
   if (focusedLabel) document.querySelector(`[aria-label="${CSS.escape(focusedLabel)}"]`)?.focus();
 }
 
-api.themes.onChanged(() => renderThemes());
+// QuickCSS edited elsewhere (the file in the folder) shows up here, unless
+// the user has unsaved typing in the box.
+let quickDirty = false;
+api.themes.onChanged(() => {
+  renderThemes();
+  if (!quickDirty) api.quickCss.get().then((text) => { if (!quickDirty) quickcss.value = text; });
+});
 
 // Actions
 $("add-url").addEventListener("click", () => {
@@ -143,12 +155,15 @@ const quickcss = $("quickcss");
 const quickState = $("quickcss-state");
 let saveTimer = null;
 quickcss.addEventListener("input", () => {
+  quickDirty = true;
   quickState.textContent = "";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try {
-      const result = await api.quickCss.set(quickcss.value);
+      const sent = quickcss.value;
+      const result = await api.quickCss.set(sent);
       const failed = result?.ok === false;
+      if (!failed && quickcss.value === sent) quickDirty = false;
       quickState.textContent = failed ? ERROR_TEXT[result.code] ?? "Não salvo" : "salvo";
       quickState.classList.toggle("error", failed);
     } catch {

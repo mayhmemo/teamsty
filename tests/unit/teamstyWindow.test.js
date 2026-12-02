@@ -22,6 +22,7 @@ describe('teamsty window', () => {
       created.push(this);
     }
     loadFile(file) { this.loaded = file; return Promise.resolve(); }
+    removeMenu() { this.menuRemoved = true; }
     focus() { this.focused++; }
     isMinimized() { return false; }
     restore() {}
@@ -53,6 +54,10 @@ describe('teamsty window', () => {
     assert.strictEqual(manager.get(), null);
     manager.open(parent);
     assert.strictEqual(created.length, 2);
+  });
+
+  it('janela sem menu', () => {
+    assert.equal(manager.open(null).menuRemoved, true);
   });
 
   it('webPreferences isoladas', () => {
