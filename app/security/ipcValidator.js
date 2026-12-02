@@ -229,7 +229,10 @@ function sanitizePayload(obj, depth = 0) {
  */
 function validateIpcChannel(channel, payload = null) {
   // Check channel allowlist
-  if (!allowedChannels.has(channel)) {
+  // TEAMSTY-HOOK: ipc
+  const isTeamstyChannel = typeof channel === "string" && /^teamsty:[a-z0-9][a-z0-9:-]*$/.test(channel);
+  if (!allowedChannels.has(channel) && !isTeamstyChannel) {
+  // TEAMSTY-HOOK-END
     console.warn(`[IPC Security] Blocked unauthorized channel: ${channel}`);
     return false;
   }

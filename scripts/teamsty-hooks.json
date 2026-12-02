@@ -79,6 +79,26 @@
     {
       "name": "appdata-debian",
       "file": "scripts/generateDebianChangelog.js"
+    },
+    {
+      "name": "main-init",
+      "file": "app/index.js"
+    },
+    {
+      "name": "preload",
+      "file": "app/browser/preload.js"
+    },
+    {
+      "name": "frames",
+      "file": "app/mainAppWindow/index.js"
+    },
+    {
+      "name": "profiles",
+      "file": "app/mainAppWindow/profileViewManager.js"
+    },
+    {
+      "name": "ipc",
+      "file": "app/security/ipcValidator.js"
     }
   ],
   "literals": {
