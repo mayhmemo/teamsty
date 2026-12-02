@@ -1,0 +1,27 @@
+// Bridge for the Teamsty window. Sandboxed: only contextBridge/ipcRenderer.
+const { contextBridge, ipcRenderer } = require("electron");
+
+const invoke = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
+
+contextBridge.exposeInMainWorld("teamsty", {
+  themes: {
+    list: invoke("teamsty:themes:list"),
+    setEnabled: invoke("teamsty:themes:set-enabled"),
+    move: invoke("teamsty:themes:move"),
+    addUrl: invoke("teamsty:themes:add-url"),
+    refreshUrl: invoke("teamsty:themes:refresh-url"),
+    removeUrl: invoke("teamsty:themes:remove-url"),
+    importFile: invoke("teamsty:themes:import-file"),
+    openFolder: invoke("teamsty:themes:open-folder"),
+    onChanged(fn) {
+      const listener = () => fn();
+      ipcRenderer.on("teamsty:themes:changed", listener);
+      return () => ipcRenderer.removeListener("teamsty:themes:changed", listener);
+    },
+  },
+  quickCss: {
+    get: invoke("teamsty:quickcss:get"),
+    set: invoke("teamsty:quickcss:set"),
+  },
+  about: invoke("teamsty:about"),
+});

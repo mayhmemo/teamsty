@@ -143,6 +143,10 @@ describe('IPC Validator - Allowlist completeness', () => {
 		let registrationCount = 0;
 		let literalCount = 0;
 		for (const file of collectSourceFiles(APP_DIR)) {
+			// TEAMSTY-HOOK: ipc-test-allowlist
+			// teamsty:* channels are allowed by pattern (ipc hook) and checked in teamstyIpc.test.js.
+			if (file.startsWith(path.join(APP_DIR, 'teamsty') + path.sep)) continue;
+			// TEAMSTY-HOOK-END
 			const source = readFileSync(file, 'utf8');
 			registrationCount += (source.match(IPC_REGISTRATION) || []).length;
 			for (const match of source.matchAll(IPC_CHANNEL_LITERAL)) {

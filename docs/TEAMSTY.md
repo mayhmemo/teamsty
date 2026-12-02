@@ -24,7 +24,10 @@ Os workflows do upstream continuam no repositório (apagá-los geraria conflito)
 
 1. **Token do sync:** crie um *fine-grained personal access token* só para `mayhmemo/teamsty`, com **Contents**, **Pull requests**, **Workflows** e **Actions** em *Read and write*. Salve-o como secret `TEAMSTY_SYNC_TOKEN` (`gh secret set TEAMSTY_SYNC_TOKEN -R mayhmemo/teamsty`). Ele é necessário porque o `GITHUB_TOKEN` padrão não consegue enviar mudanças em `.github/workflows/` (o upstream muda esses arquivos com frequência) e porque PRs abertos com ele não disparam o Teamsty CI.
 2. **`gh` local:** rode `gh repo set-default mayhmemo/teamsty` no clone. Com um remoto chamado `upstream`, o `gh` escolheria o repositório original.
-3. **Primeira publicação** (ordem importa, porque o `build.yml` do upstream publica releases em push na `main`): suba a branch e abra o PR (isso registra os workflows), rode `gh workflow disable` em todos que não são `teamsty-*`, confira com `gh workflow list --all` e só então faça o merge na `main`.
+3. **Permissões de Actions no fork.** Em forks, o GitHub registra os workflows com atraso, às vezes só depois de um push na `main`. Um push na `main` também dispara os workflows do upstream (o `build.yml` publica release e o `release-please` abre PRs de versão). Por isso:
+   - antes de qualquer merge na `main` de um fork novo: `gh api -X PUT repos/mayhmemo/teamsty/actions/permissions -F enabled=true -f allowed_actions=local_only`. Assim nenhuma action externa roda, e os workflows do upstream falham na partida, sem efeito;
+   - depois do merge, desligue todos os workflows que não são `teamsty-*` (`gh workflow disable …`, confira com `gh workflow list --all`) e deixe só as actions do próprio GitHub: `allowed_actions=selected`, com `github_owned_allowed=true`, `verified_allowed=false` e `patterns_allowed=[]`. São as únicas que os workflows do Teamsty usam.
+   - Workflows do upstream disparados por release (`snap-release`, `flathub-beta-bump`, `flatpak-smoke`) só são registrados no primeiro evento de release. O `snap-release` fica bloqueado pela permissão de actions, e os outros falham por falta de segredos. O sync semanal desliga todos depois.
 
 ## Ganchos no código do upstream
 
@@ -49,9 +52,11 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `identity-dbus` | `app/dbus/controlService.js` | Nome D-Bus |
 | `identity-desktop`, `identity-jobview-name` | `app/downloadManager/jobViewEmitter.js` | Nome e ícone no progresso de downloads (KDE) |
 | `identity-menu` | `app/menus/appMenu.js` | Título do menu |
+| `menu` | `app/menus/appMenu.js` | Item "Teamsty…" (`Ctrl+Shift+,`) no menu e na bandeja |
 | `identity-icon` | `app/menus/themeIcon.js` | Nome do ícone personalizado do lançador |
 | `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
 | `identity-test-dbus`, `identity-test-theme-menu`, `identity-test-theme-icon` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
+| `ipc-test-allowlist` | `tests/unit/ipcValidator.test.js` | Canais `teamsty:*` são liberados por padrão, não pela lista do upstream |
 | `protocols` | `app/index.js` | Não toma os links `msteams://` por padrão |
 | `branding` | `package.json` | Nome, `desktopName`, appId, publicação |
 | `appdata-release-info`, `appdata-debian` | `scripts/generate*.js` | Notas de release a partir do appdata do Teamsty |
@@ -60,6 +65,7 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `frames` | `app/mainAppWindow/index.js` | Iframes da janela principal |
 | `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários |
 | `ipc` | `app/security/ipcValidator.js` | Libera canais `teamsty:*` |
+| `ipc-sender` | `app/security/ipcValidator.js` | Canais `teamsty:*` só respondem a páginas do app (exceto `teamsty:page:*`) |
 
 Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-hooks.json`, cada um com o motivo.
 
@@ -97,6 +103,7 @@ Toda segunda-feira o workflow **Teamsty sync** espelha `upstream/main` na branch
 
 - `npm ci` não baixa mais o binário do Electron. Rode `npx install-electron --no` depois.
 - Atrás de proxy com certificado próprio: `NODE_OPTIONS=--use-system-ca npx install-electron --no` (o mesmo vale para `npm run pack`).
+- Não grave logs dentro do repositório durante `npm run pack`: o build empacota o repositório inteiro (herdado do upstream), e um arquivo crescendo durante o empacotamento corrompe o `app.asar`.
 - Os docs gerados do upstream (`npm run generate-config-docs`) **não** são regenerados no fork, para não criar conflito em `docs-site/`.
 
 ## Falhas herdadas do upstream

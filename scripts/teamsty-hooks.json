@@ -112,6 +112,18 @@
     {
       "name": "protocols",
       "file": "app/index.js"
+    },
+    {
+      "name": "ipc-sender",
+      "file": "app/security/ipcValidator.js"
+    },
+    {
+      "name": "ipc-test-allowlist",
+      "file": "tests/unit/ipcValidator.test.js"
+    },
+    {
+      "name": "menu",
+      "file": "app/menus/appMenu.js"
     }
   ],
   "literals": {
@@ -194,6 +206,11 @@
         "file": "package.json",
         "line": "\"summary\": \"Teams for Linux\"",
         "why": "Snap fora da v1"
+      },
+      {
+        "file": "app/teamsty/settings-ui/app.js",
+        "line": "Baseado no teams-for-linux",
+        "why": "Aba Sobre: nomeia o projeto de base, não é identidade do app"
       }
     ]
   }

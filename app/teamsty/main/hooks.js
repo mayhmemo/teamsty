@@ -2,11 +2,18 @@
 // Each one swallows and logs its own errors so a Teamsty bug never breaks
 // the upstream flow around the hook. Modules are required lazily: the
 // preload and the main process load different halves.
+// Only the error's name and code are logged: messages and stacks can carry
+// user paths (AGENTS.md).
+function describe(err) {
+  const code = typeof err?.code === "string" ? ` ${err.code}` : "";
+  return `${err?.name ?? typeof err}${code}`;
+}
+
 function guard(name, fn) {
   try {
     fn();
   } catch (err) {
-    console.error(`[teamsty] ${name} failed:`, err);
+    console.error(`[teamsty] ${name} failed (${describe(err)})`);
   }
 }
 
@@ -19,17 +26,25 @@ function teamstyPageInit(config) {
 }
 
 function teamstyFrameLoaded(webFrame, options) {
-  guard("frame load", () => require("./frames").onFrameLoaded(webFrame, options));
-}
-
-// did-frame-finish-load listener for profile views (WebContentsView).
-function teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, options) {
-  if (isMainFrame) return;
-  guard("frame lookup", () => {
-    const { webFrameMain } = require("electron");
-    const webFrame = webFrameMain.fromId(frameProcessId, frameRoutingId);
-    if (webFrame) teamstyFrameLoaded(webFrame, options);
+  guard("frame load", () => {
+    const result = require("./frames").onFrameLoaded(webFrame, options);
+    result?.catch?.((err) => console.error(`[teamsty] frame load failed (${describe(err)})`));
   });
 }
 
-module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad };
+// did-frame-finish-load listener (root window and profile views), for main
+// frames and subframes alike.
+function teamstyFrameFinishLoad(isMainFrame, frameProcessId, frameRoutingId, options, { fromId } = {}) {
+  guard("frame lookup", () => {
+    const lookup = fromId ?? ((pid, rid) => require("electron").webFrameMain.fromId(pid, rid));
+    const webFrame = lookup(frameProcessId, frameRoutingId);
+    if (webFrame) teamstyFrameLoaded(webFrame, { ...options, isMainFrame });
+  });
+}
+
+// "Teamsty…" menu item.
+function teamstyOpenWindow(parentWindow) {
+  guard("open window", () => require("./window").openTeamstyWindow(parentWindow));
+}
+
+module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad, teamstyOpenWindow };

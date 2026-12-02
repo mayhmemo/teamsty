@@ -39,6 +39,7 @@ jobs:
           git remote add upstream https://github.com/IsmaelMartinez/teams-for-linux.git
           git fetch upstream main
           echo "version=$(node scripts/teamsty-upstream-version.mjs)" >> "$GITHUB_OUTPUT"
+          node scripts/teamsty-build-info.mjs
 
       - name: Install dependencies
         run: |

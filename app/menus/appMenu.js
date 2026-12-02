@@ -22,6 +22,13 @@ exports = module.exports = (Menus) => ({
       label: "Return to Teams",
       click: () => Menus.returnToTeams(),
     },
+    // TEAMSTY-HOOK: menu
+    {
+      label: "Teamsty…",
+      accelerator: "CmdOrCtrl+Shift+,",
+      click: () => require("../teamsty/main/hooks").teamstyOpenWindow(Menus.window),
+    },
+    // TEAMSTY-HOOK-END
     ...(Menus.configGroup.startupConfig.quickChat?.enabled
       ? [
           {
