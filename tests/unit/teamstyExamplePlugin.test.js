@@ -33,13 +33,19 @@ describe('teamsty example plugin', () => {
     assert.equal(await mgr.call('exemplo', 'click', [], { profileKey: 'default' }), 1);
     assert.equal(await mgr.call('exemplo', 'click', [], { profileKey: 'default' }), 2);
     assert.equal(await mgr.call('exemplo', 'click', [], { profileKey: 'trabalho' }), 1);
+    assert.equal(await mgr.call('exemplo', 'count', [], { profileKey: 'default' }), 2);
+    assert.equal(await mgr.call('exemplo', 'count', [], { profileKey: 'outro' }), 0);
     await mgr.setEnabled('exemplo', false);
   });
 
   it('a página põe o selo ao lado do avatar, segue as configurações e some ao desligar', async () => {
     const dom = createDocument();
     const calls = [];
-    const ipc = { invoke: async (...a) => { calls.push(a); return { ok: true, value: 3 }; }, send: () => {} };
+    let stored = 2;
+    const ipc = {
+      invoke: async (...a) => { calls.push(a); if (a[2] === 'click') stored += 1; return { ok: true, value: stored }; },
+      send: () => {},
+    };
     const observer = createSharedObserver({ document: dom.document, MutationObserver: dom.MutationObserver });
     const loader = createLoader({ ipc, document: dom.document, observer });
     const trigger = dom.el('button', { 'data-tid': 'me-control-avatar-trigger' });
@@ -50,13 +56,16 @@ describe('teamsty example plugin', () => {
     const badge = dom.document.querySelector('.teamsty-exemplo');
     assert.ok(badge);
     assert.equal(trigger.nextSibling, badge);
-    assert.equal(badge.textContent, 'Tasty');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(calls[0], ['teamsty:page:call', 'exemplo', 'count', []]);
+    assert.equal(badge.textContent, 'Tasty 2');
     badge.click();
     await new Promise((r) => setTimeout(r, 0));
-    assert.deepEqual(calls[0], ['teamsty:page:call', 'exemplo', 'click', []]);
+    assert.deepEqual(calls[1], ['teamsty:page:call', 'exemplo', 'click', []]);
+    assert.equal(badge.textContent, 'Tasty 3');
     assert.equal(badge.title, 'Cliques neste perfil: 3');
     await loader.apply([plugin({ texto: 'Oi', cor: 'roxo', mostrar: false })]);
-    assert.equal(badge.textContent, 'Oi');
+    assert.equal(badge.textContent, 'Oi 3');
     assert.equal(badge.getAttribute('data-cor'), 'roxo');
     assert.equal(badge.hasAttribute('hidden'), true);
     await loader.apply([]);

@@ -1,12 +1,18 @@
 "use strict";
 // Example plugin, page part: a small badge right after your avatar in the
-// title bar. Clicking it asks the native part to count, per profile.
-// Builds its DOM with createElement/textContent (Teams enforces Trusted Types).
+// title bar, with this profile's click count. Clicking it asks the native
+// part to count. Builds its DOM with createElement/textContent (Teams
+// enforces Trusted Types).
 let badge = null;
+let clicks = 0;
+let current = {};
 
 function render(values) {
+  current = values;
   if (!badge) return;
-  badge.textContent = values.texto || "Tasty";
+  const text = values.texto || "Tasty";
+  badge.textContent = clicks > 0 ? `${text} ${clicks}` : text;
+  badge.title = `Cliques neste perfil: ${clicks}`;
   badge.setAttribute("data-cor", values.cor);
   if (values.mostrar) badge.removeAttribute("hidden");
   else badge.setAttribute("hidden", "");
@@ -21,14 +27,18 @@ function start(ctx) {
     badge.setAttribute("tabindex", "0");
     badge.addEventListener("click", async () => {
       try {
-        const count = await ctx.native.call("click");
-        badge.title = `Cliques neste perfil: ${count}`;
+        clicks = await ctx.native.call("click");
+        render(current);
       } catch (err) {
         ctx.log.warn("click failed", err?.code);
       }
     });
     render(ctx.settings.get());
     trigger.after(badge);
+    ctx.native.call("count").then(
+      (count) => { clicks = count; render(current); },
+      (err) => ctx.log.warn("count failed", err?.code),
+    );
   });
   ctx.settings.onChange(render);
 }
@@ -36,6 +46,7 @@ function start(ctx) {
 function stop() {
   badge?.remove();
   badge = null;
+  clicks = 0;
 }
 
 module.exports = { start, stop };
