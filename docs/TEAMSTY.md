@@ -55,6 +55,7 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `identity-icon` | `app/menus/themeIcon.js` | Nome do ícone personalizado do lançador |
 | `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
 | `identity-test-dbus`, `identity-test-theme-menu`, `identity-test-theme-icon` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
+| `ipc-test-allowlist` | `tests/unit/ipcValidator.test.js` | Canais `teamsty:*` são liberados por padrão, não pela lista do upstream |
 | `protocols` | `app/index.js` | Não toma os links `msteams://` por padrão |
 | `branding` | `package.json` | Nome, `desktopName`, appId, publicação |
 | `appdata-release-info`, `appdata-debian` | `scripts/generate*.js` | Notas de release a partir do appdata do Teamsty |
@@ -63,6 +64,7 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `frames` | `app/mainAppWindow/index.js` | Iframes da janela principal |
 | `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários |
 | `ipc` | `app/security/ipcValidator.js` | Libera canais `teamsty:*` |
+| `ipc-sender` | `app/security/ipcValidator.js` | Canais `teamsty:*` só respondem a páginas do app (exceto `teamsty:page:*`) |
 
 Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-hooks.json`, cada um com o motivo.
 

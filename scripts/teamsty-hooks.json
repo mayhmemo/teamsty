@@ -116,6 +116,10 @@
     {
       "name": "ipc-sender",
       "file": "app/security/ipcValidator.js"
+    },
+    {
+      "name": "ipc-test-allowlist",
+      "file": "tests/unit/ipcValidator.test.js"
     }
   ],
   "literals": {
