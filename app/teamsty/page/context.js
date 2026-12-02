@@ -4,6 +4,7 @@
 // is undone by dispose() when the plugin stops.
 const fs = require("node:fs");
 const path = require("node:path");
+const { own } = require("./own");
 
 const MIME = {
   ".png": "image/png",
@@ -25,7 +26,14 @@ function createLog(id) {
   };
 }
 
-function createPageContext({ plugin, ipc, document, observer, readFile = fs.readFileSync, realpath = fs.realpathSync, onError = () => {} }) {
+function createPageContext(options) {
+  const plugin = own(options, "plugin");
+  const ipc = own(options, "ipc");
+  const document = own(options, "document");
+  const observer = own(options, "observer");
+  const readFile = own(options, "readFile") ?? fs.readFileSync;
+  const realpath = own(options, "realpath") ?? fs.realpathSync;
+  const onError = own(options, "onError") ?? (() => {});
   const id = plugin.id;
   const cleanups = new Set();
   const eventListeners = new Map(); // event -> Set<fn>
@@ -66,8 +74,9 @@ function createPageContext({ plugin, ipc, document, observer, readFile = fs.read
     native: {
       async call(method, ...args) {
         const result = await ipc.invoke("teamsty:page:call", id, method, args);
-        if (result?.ok) return result.value;
-        throw Object.assign(new Error("Plugin call failed"), { code: result?.code ?? "plugin-error" });
+        if (own(result, "ok") === true) return own(result, "value");
+        const code = own(result, "code");
+        throw Object.assign(new Error("Plugin call failed"), { code: typeof code === "string" ? code : "plugin-error" });
       },
       on(event, fn) {
         if (!eventListeners.has(event)) eventListeners.set(event, new Set());

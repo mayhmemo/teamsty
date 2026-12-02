@@ -170,7 +170,7 @@ describe('teamsty page init', () => {
       send: (...a) => calls.push(a),
       on: (ch, fn) => { listeners[ch] = fn; },
     };
-    const deps = { ipc, document: dom.document, MutationObserver: dom.MutationObserver };
+    const deps = { ipc, document: dom.document, MutationObserver: dom.MutationObserver, hostname: 'teams.microsoft.com' };
     await page.init({}, deps);
     await page.init({}, deps);
     assert.deepEqual(calls, ['teamsty:page:hello']);
@@ -193,7 +193,7 @@ describe('teamsty page init', () => {
       send: () => {},
       on: () => {},
     };
-    await page.init({}, { ipc, document: dom.document, MutationObserver: dom.MutationObserver, retryDelayMs: 1 });
+    await page.init({}, { ipc, document: dom.document, MutationObserver: dom.MutationObserver, hostname: 'teams.microsoft.com', retryDelayMs: 1 });
     assert.equal(tries, 3);
     applied.push(dom.document.querySelectorAll('[data-teamsty-plugin="zz"]').length);
     assert.deepEqual(applied, [1]);

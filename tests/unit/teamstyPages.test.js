@@ -14,6 +14,8 @@ function fakeWc() {
   wc.sent = [];
   wc.isDestroyed = () => wc.destroyed;
   wc.send = (...args) => wc.sent.push(args);
+  wc.url = 'https://teams.microsoft.com/v2/';
+  wc.getURL = () => wc.url;
   return wc;
 }
 
@@ -95,6 +97,18 @@ describe('teamsty page ipc', () => {
     const wc = fakeWc();
     assert.deepEqual(await handlers.get('teamsty:page:hello')({ sender: wc }), { safeMode: false, plugins: [{ id: 'alfa' }] });
     assert.equal(pages.size(), 1);
+  });
+
+  it('páginas fora dos hosts do Teams não recebem nem fazem nada', async () => {
+    const wc = fakeWc();
+    wc.url = 'https://login.empresa.example/';
+    assert.deepEqual(await handlers.get('teamsty:page:hello')({ sender: wc }), { safeMode: false, plugins: [] });
+    assert.equal(pages.size(), 0);
+    assert.deepEqual(await handlers.get('teamsty:page:call')({ sender: wc }, 'alfa', 'm', []), { ok: false, code: 'not-available' });
+    listeners.get('teamsty:page:error')({ sender: wc }, 'alfa');
+    listeners.get('teamsty:page:open-window')({ sender: wc });
+    assert.deepEqual(calls, []);
+    assert.deepEqual(opened, []);
   });
 
   it('call com tipos errados lança TypeError', async () => {

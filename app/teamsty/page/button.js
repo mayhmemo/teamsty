@@ -2,6 +2,8 @@
 // The discreet Teamsty button in the Teams title bar, right before the "…"
 // next to the avatar. If Teams changes and the bar is gone, it simply does
 // not show; it never throws.
+const { own } = require("./own");
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const BUTTON_ID = "teamsty-open-button";
 const STYLE_ID = "teamsty-button-style";
@@ -48,7 +50,12 @@ function buildButton(document, onClick) {
   return button;
 }
 
-function mountButton({ document, observer, onClick, setInterval = globalThis.setInterval, clearInterval = globalThis.clearInterval }) {
+function mountButton(options) {
+  const document = own(options, "document");
+  const observer = own(options, "observer");
+  const onClick = own(options, "onClick");
+  const setInterval = own(options, "setInterval") ?? globalThis.setInterval;
+  const clearInterval = own(options, "clearInterval") ?? globalThis.clearInterval;
   let button = null;
   let style = null;
 

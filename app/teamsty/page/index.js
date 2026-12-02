@@ -2,7 +2,11 @@
 // Teamsty page-side entry, run by the Teams preload (preload hook) in the
 // root window and in every profile view. Nothing is attached to window:
 // contextIsolation is off, so page script would see it. Runs once even if
-// the page dispatches its own DOMContentLoaded.
+// the page dispatches its own DOMContentLoaded. Every option is read with
+// own(): page script can add properties to Object.prototype before this runs.
+// Only Teams hosts get the page side (sign-in pages in the same window do not).
+const { isTeamsHost } = require("../../helpers/teamsHosts");
+const { own } = require("./own");
 const { createSharedObserver } = require("./observer");
 const { createLoader } = require("./loader");
 const { mountButton } = require("./button");
@@ -12,14 +16,17 @@ const HELLO_RETRY_MS = 1000;
 
 let started = false;
 
-async function init(config, deps = {}) {
+async function init(config, deps) {
   void config;
   if (started) return;
-  started = true;
   try {
-    const ipc = deps.ipc ?? require("electron").ipcRenderer;
-    const document = deps.document ?? globalThis.document;
-    const MutationObserver = deps.MutationObserver ?? globalThis.MutationObserver;
+    const hostname = own(deps, "hostname") ?? globalThis.location?.hostname;
+    if (typeof hostname !== "string" || !isTeamsHost(hostname)) return;
+    started = true;
+    const ipc = own(deps, "ipc") ?? require("electron").ipcRenderer;
+    const document = own(deps, "document") ?? globalThis.document;
+    const MutationObserver = own(deps, "MutationObserver") ?? globalThis.MutationObserver;
+    const retryDelayMs = own(deps, "retryDelayMs") ?? HELLO_RETRY_MS;
 
     const observer = createSharedObserver({ document, MutationObserver });
     const loader = createLoader({ ipc, document, observer });
@@ -39,11 +46,11 @@ async function init(config, deps = {}) {
         hello = await ipc.invoke("teamsty:page:hello");
       } catch (err) {
         if (attempt >= HELLO_ATTEMPTS) throw err;
-        await new Promise((resolve) => setTimeout(resolve, deps.retryDelayMs ?? HELLO_RETRY_MS));
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
       }
     }
-    safeMode = Boolean(hello?.safeMode);
-    if (!safeMode) await loader.apply(hello?.plugins ?? []);
+    safeMode = own(hello, "safeMode") === true;
+    if (!safeMode) await loader.apply(own(hello, "plugins") ?? []);
   } catch (err) {
     console.error(`[teamsty] page init failed (${err?.name})`);
   }

@@ -3,7 +3,9 @@
 // takes the full list from the main process and starts, stops or updates
 // plugins to match. A plugin that fails is reported once and left alone
 // until it is turned off and on again; the others keep running.
+const path = require("node:path");
 const { createPageContext } = require("./context");
+const { own } = require("./own");
 
 function sameValues(a, b) {
   return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
@@ -17,7 +19,41 @@ function defaultClearRequire(file) {
   }
 }
 
-function createLoader({ ipc, document, observer, requireFn = require, clearRequire = defaultClearRequire, readFile, realpath }) {
+// The page file must be an absolute path inside the plugin's own folder.
+function insideDir(file, dir) {
+  if (typeof file !== "string" || typeof dir !== "string" || !path.isAbsolute(file) || !path.isAbsolute(dir)) return false;
+  const normal = path.normalize(file);
+  return normal === file && normal.startsWith(path.normalize(dir) + path.sep);
+}
+
+// Plugin entries come over IPC; copy only their own fields.
+function normalize(entry) {
+  const list = (key) => (Array.isArray(own(entry, key)) ? [...own(entry, key)] : []);
+  const values = own(entry, "values");
+  return {
+    id: own(entry, "id"),
+    dir: own(entry, "dir", null),
+    page: own(entry, "page", null),
+    styles: list("styles"),
+    assetsDirs: list("assetsDirs"),
+    frames: own(entry, "frames", "main"),
+    values: values && typeof values === "object" ? Object.assign(Object.create(null), values) : Object.create(null),
+  };
+}
+
+function callOwn(mod, name, ...args) {
+  const fn = own(mod, name, null);
+  return typeof fn === "function" ? fn.apply(mod, args) : undefined;
+}
+
+function createLoader(options) {
+  const ipc = own(options, "ipc");
+  const document = own(options, "document");
+  const observer = own(options, "observer");
+  const requireFn = own(options, "requireFn", require);
+  const clearRequire = own(options, "clearRequire", defaultClearRequire);
+  const readFile = own(options, "readFile");
+  const realpath = own(options, "realpath");
   const running = new Map(); // id -> { plugin, page, mod }
   const failed = new Set(); // ids that failed to start
   const reported = new Set();
@@ -32,11 +68,13 @@ function createLoader({ ipc, document, observer, requireFn = require, clearRequi
   async function start(plugin) {
     const page = createPageContext({ plugin, ipc, document, observer, readFile, realpath, onError: report });
     try {
-      for (const css of plugin.styles ?? []) page.ctx.injectCSS(css);
+      for (const css of plugin.styles) page.ctx.injectCSS(css);
       let mod = null;
-      if (plugin.page) {
-        mod = requireFn(plugin.page);
-        await mod?.start?.(page.ctx);
+      const file = plugin.page;
+      if (file) {
+        if (!insideDir(file, plugin.dir)) throw new Error("Plugin page outside its folder");
+        mod = requireFn(file);
+        await callOwn(mod, "start", page.ctx);
       }
       running.set(plugin.id, { plugin, page, mod });
     } catch {
@@ -51,7 +89,7 @@ function createLoader({ ipc, document, observer, requireFn = require, clearRequi
     if (!entry) return;
     running.delete(id);
     try {
-      await entry.mod?.stop?.();
+      await callOwn(entry.mod, "stop");
     } catch {
       // stop errors do not block cleanup
     }
@@ -60,7 +98,12 @@ function createLoader({ ipc, document, observer, requireFn = require, clearRequi
   }
 
   async function applyNow(plugins) {
-    const next = new Map((Array.isArray(plugins) ? plugins : []).map((p) => [p.id, p]));
+    const next = new Map(
+      (Array.isArray(plugins) ? plugins : [])
+        .map(normalize)
+        .filter((p) => typeof p.id === "string")
+        .map((p) => [p.id, p]),
+    );
     for (const id of [...running.keys()]) {
       if (!next.has(id) || next.get(id).page !== running.get(id).plugin.page) await stop(id);
     }
@@ -91,8 +134,9 @@ function createLoader({ ipc, document, observer, requireFn = require, clearRequi
 
   return {
     apply: (plugins) => serial(() => applyNow(plugins)),
-    dispatch({ pluginId, event, data } = {}) {
-      running.get(pluginId)?.page.emit(event, data);
+    dispatch(message) {
+      const pluginId = own(message, "pluginId");
+      if (typeof pluginId === "string") running.get(pluginId)?.page.emit(own(message, "event"), own(message, "data"));
     },
     stopAll: () => serial(async () => {
       for (const id of [...running.keys()]) await stop(id);

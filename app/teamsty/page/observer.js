@@ -4,7 +4,12 @@
 // (descendants of added nodes included). The observer runs only while
 // someone is subscribed.
 
-function createSharedObserver({ document, MutationObserver, onError = () => {} }) {
+const { own } = require("./own");
+
+function createSharedObserver(options) {
+  const document = own(options, "document");
+  const MutationObserver = own(options, "MutationObserver");
+  const onError = own(options, "onError") ?? (() => {});
   const subscriptions = new Set();
   let mo = null;
 
