@@ -53,9 +53,15 @@ describe('teamsty seams', () => {
   });
 
   describe('stubs', () => {
-    it('main.init não lança com argumentos mínimos', () => {
-      const main = require('../../app/teamsty/main');
-      assert.doesNotThrow(() => main.init({ app: {}, ipcMain: {}, config: {} }));
+    it('teamstyMainInit não lança com argumentos mínimos', () => {
+      const hooks = require('../../app/teamsty/main/hooks');
+      const error = console.error;
+      console.error = () => {};
+      try {
+        assert.doesNotThrow(() => hooks.teamstyMainInit({ app: {}, ipcMain: {}, config: {} }));
+      } finally {
+        console.error = error;
+      }
     });
 
     it('frames.onFrameLoaded não lança com argumentos mínimos', () => {
