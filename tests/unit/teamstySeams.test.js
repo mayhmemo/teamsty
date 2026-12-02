@@ -97,3 +97,31 @@ describe('teamsty seams', () => {
     });
   });
 });
+
+describe('teamsty menu', () => {
+  it('appMenu tem o item Teamsty… que abre a janela', () => {
+    const hooksPath = require.resolve('../../app/teamsty/main/hooks');
+    const hooks = require(hooksPath);
+    const original = hooks.teamstyOpenWindow;
+    const opened = [];
+    hooks.teamstyOpenWindow = (win) => opened.push(win);
+    try {
+      const appMenu = require('../../app/menus/appMenu');
+      const window = { id: 'main' };
+      const Menus = new Proxy(
+        { window, configGroup: { startupConfig: {} }, profilesManager: null },
+        { get: (target, key) => (key in target ? target[key] : () => undefined) },
+      );
+      const items = appMenu(Menus).submenu;
+      const labels = items.map((i) => i.label);
+      const index = labels.indexOf('Teamsty…');
+      assert.ok(index > -1, `labels: ${labels.join(', ')}`);
+      assert.strictEqual(index, labels.indexOf('Return to Teams') + 1);
+      assert.strictEqual(items[index].accelerator, 'CmdOrCtrl+Shift+,');
+      items[index].click();
+      assert.deepStrictEqual(opened, [window]);
+    } finally {
+      hooks.teamstyOpenWindow = original;
+    }
+  });
+});

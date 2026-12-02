@@ -52,6 +52,7 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `identity-dbus` | `app/dbus/controlService.js` | Nome D-Bus |
 | `identity-desktop`, `identity-jobview-name` | `app/downloadManager/jobViewEmitter.js` | Nome e ícone no progresso de downloads (KDE) |
 | `identity-menu` | `app/menus/appMenu.js` | Título do menu |
+| `menu` | `app/menus/appMenu.js` | Item "Teamsty…" (`Ctrl+Shift+,`) no menu e na bandeja |
 | `identity-icon` | `app/menus/themeIcon.js` | Nome do ícone personalizado do lançador |
 | `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
 | `identity-test-dbus`, `identity-test-theme-menu`, `identity-test-theme-icon` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |

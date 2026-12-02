@@ -120,6 +120,10 @@
     {
       "name": "ipc-test-allowlist",
       "file": "tests/unit/ipcValidator.test.js"
+    },
+    {
+      "name": "menu",
+      "file": "app/menus/appMenu.js"
     }
   ],
   "literals": {
