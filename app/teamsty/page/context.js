@@ -99,7 +99,8 @@ function createPageContext({ plugin, ipc, document, observer, readFile = fs.read
     },
     observe(selector, fn) {
       if (disposed) return () => {};
-      return track(observer.observe(selector, fn));
+      // Wrapped so an error is reported against this plugin.
+      return track(observer.observe(selector, (el) => safely(fn, el)));
     },
     log: createLog(id),
   };
