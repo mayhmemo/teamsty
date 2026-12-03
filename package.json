@@ -114,6 +114,9 @@
     },
     "linux": {
       "files": [
+        "app/**/*",
+        "!app/customBackground/example${/*}",
+        "LICENSE.md",
         "!**/node_modules/cbor-extract/build{,/**}"
       ],
       "category": "Chat;Network;Office",
