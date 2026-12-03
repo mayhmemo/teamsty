@@ -19,6 +19,7 @@ const IMPORT_ERROR_TEXT = {
 };
 
 const $ = (id) => document.getElementById(id);
+const { iconSvg, iconButton } = window.TeamstyIcons;
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -82,7 +83,7 @@ for (const tab of tabs) {
 
 // Static icons in the page (navigation, buttons, message bar).
 for (const slot of document.querySelectorAll("[data-icon]")) {
-  slot.replaceChildren(window.TeamstyIcons.iconSvg(document, slot.dataset.icon));
+  slot.replaceChildren(iconSvg(document, slot.dataset.icon));
 }
 
 // Theme list
@@ -90,16 +91,18 @@ function themeRow(theme, index, enabledCount) {
   const tools = [];
   if (theme.enabled) {
     tools.push(
-      el("button", { className: "icon", text: "↑", title: "Subir", "aria-label": `Subir ${theme.name}`, disabled: index === 0,
-        on: { click: () => run(() => api.themes.move(theme.id, index - 1)) } }),
-      el("button", { className: "icon", text: "↓", title: "Descer", "aria-label": `Descer ${theme.name}`, disabled: index === enabledCount - 1,
-        on: { click: () => run(() => api.themes.move(theme.id, index + 1)) } }),
+      iconButton(document, "up", `Subir ${theme.name}`, { disabled: index === 0,
+        onClick: () => run(() => api.themes.move(theme.id, index - 1)) }),
+      iconButton(document, "down", `Descer ${theme.name}`, { disabled: index === enabledCount - 1,
+        onClick: () => run(() => api.themes.move(theme.id, index + 1)) }),
     );
   }
   if (theme.source === "url") {
     tools.push(
-      el("button", { text: "Atualizar", on: { click: () => run(() => api.themes.refreshUrl(theme.id), { success: `${theme.name} atualizado` }) } }),
-      el("button", { text: "Remover", on: { click: () => run(() => api.themes.removeUrl(theme.id), { success: `${theme.name} removido` }) } }),
+      iconButton(document, "refresh", `Atualizar ${theme.name}`, {
+        onClick: () => run(() => api.themes.refreshUrl(theme.id), { success: `${theme.name} atualizado` }) }),
+      iconButton(document, "delete", `Remover ${theme.name}`, {
+        onClick: () => run(() => api.themes.removeUrl(theme.id), { success: `${theme.name} removido` }) }),
     );
   }
   const meta = theme.missing
@@ -242,15 +245,15 @@ function pluginRow(plugin) {
   const hasSettings = Object.keys(plugin.settings ?? {}).length > 0;
   const tools = [];
   if (plugin.hasPanel && plugin.enabled && !plugin.error) {
-    tools.push(el("button", { text: "Abrir painel", on: { click: () => openPanel(plugin) } }));
+    tools.push(el("button", { on: { click: () => openPanel(plugin) } }, [iconSvg(document, "open"), "Abrir painel"]));
   }
   if (hasSettings) {
     const open = openSettings.has(plugin.id);
-    tools.push(el("button", { text: "Configurações", "aria-expanded": String(open), on: { click: () => {
+    tools.push(el("button", { "aria-expanded": String(open), on: { click: () => {
       if (openSettings.has(plugin.id)) openSettings.delete(plugin.id);
       else openSettings.add(plugin.id);
       renderPlugins();
-    } } }));
+    } } }, [iconSvg(document, "settings"), "Configurações"]));
   }
   const meta = [plugin.version && `v${plugin.version}`, plugin.authors?.length && `por ${plugin.authors.join(", ")}`].filter(Boolean).join(", ");
   const body = [
@@ -407,7 +410,8 @@ $("dev-open-folder").addEventListener("click", async () => {
   }
 });
 $("dev-reload").addEventListener("click", async (e) => {
-  e.target.disabled = true;
+  const button = e.currentTarget;
+  button.disabled = true;
   setDevStatus("Recarregando…");
   try {
     await api.developer.reload();
@@ -415,7 +419,7 @@ $("dev-reload").addEventListener("click", async (e) => {
   } catch {
     setDevStatus("Algo deu errado", true);
   }
-  e.target.disabled = false;
+  button.disabled = false;
   renderLogs();
 });
 $("dev-logs-refresh").addEventListener("click", () => renderLogs());

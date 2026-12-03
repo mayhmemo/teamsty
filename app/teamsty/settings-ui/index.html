@@ -37,8 +37,9 @@
   </nav>
 
   <main class="content">
-    <div id="safe-banner" class="safe-banner" role="alert" hidden>
-      <div>
+    <div id="safe-banner" class="message-bar warning" role="alert" hidden>
+      <span class="message-icon" data-icon="warning"></span>
+      <div class="message-body">
         <strong>Modo seguro: plugins e temas estão desligados.</strong>
         <span id="safe-reason"></span>
       </div>
@@ -51,7 +52,7 @@
       <ul id="plugin-list" class="plugin-list" aria-label="Plugins"></ul>
       <div id="plugin-panel" class="plugin-panel" hidden>
         <div class="panel-bar">
-          <button id="panel-back" class="quiet">← Voltar</button>
+          <button id="panel-back" class="quiet"><span class="button-icon" data-icon="back"></span>Voltar</button>
           <h2 id="panel-title" class="panel-title"></h2>
         </div>
         <div id="panel-frame" class="panel-frame"></div>
@@ -61,9 +62,9 @@
     <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas" hidden>
       <h1 class="page-title">Temas</h1>
       <div class="actions">
-        <button id="add-url" class="primary">Adicionar link</button>
-        <button id="import-file">Importar arquivo…</button>
-        <button id="open-folder" class="quiet">Abrir pasta de temas</button>
+        <button id="add-url" class="primary"><span class="button-icon" data-icon="add"></span>Adicionar link</button>
+        <button id="import-file"><span class="button-icon" data-icon="upload"></span>Importar arquivo…</button>
+        <button id="open-folder" class="quiet"><span class="button-icon" data-icon="folder"></span>Abrir pasta de temas</button>
       </div>
 
       <form id="url-form" class="url-form" hidden>
@@ -99,8 +100,8 @@
       <div id="dev-tools" hidden>
         <p class="dev-path" id="dev-path"></p>
         <div class="actions">
-          <button id="dev-open-folder">Abrir pasta de plugins</button>
-          <button id="dev-reload" class="primary">Recarregar plugins</button>
+          <button id="dev-open-folder"><span class="button-icon" data-icon="folder"></span>Abrir pasta de plugins</button>
+          <button id="dev-reload" class="primary"><span class="button-icon" data-icon="refresh"></span>Recarregar plugins</button>
         </div>
         <div id="dev-ignored" hidden>
           <h2 class="section-title">Ignorados</h2>
@@ -112,15 +113,15 @@
       <h2 class="section-title">Logs</h2>
       <p class="hint">O que os plugins escreveram com <code>ctx.log</code> no processo principal, e as falhas deles. Os logs da página ficam nas ferramentas de desenvolvedor do Teams.</p>
       <div class="actions">
-        <button id="dev-logs-refresh">Atualizar</button>
-        <button id="dev-logs-copy" class="quiet">Copiar</button>
+        <button id="dev-logs-refresh"><span class="button-icon" data-icon="refresh"></span>Atualizar</button>
+        <button id="dev-logs-copy" class="quiet"><span class="button-icon" data-icon="copy"></span>Copiar</button>
       </div>
       <pre id="dev-logs" class="dev-logs" tabindex="0" aria-label="Logs dos plugins"></pre>
     </section>
 
     <section id="panel-sobre" role="tabpanel" aria-labelledby="tab-sobre" hidden>
       <h1 class="page-title">Sobre</h1>
-      <dl class="about">
+      <dl class="about card">
         <dt>Versão</dt><dd id="about-version">…</dd>
         <dt>Base</dt><dd id="about-upstream">…</dd>
         <dt>Código</dt><dd><a id="about-repo" href="#">…</a></dd>

@@ -168,3 +168,40 @@ describe('teamsty settings ui: estrutura e estilo', () => {
     assert.match(label[1], /clip/);
   });
 });
+
+describe('teamsty settings ui: componentes', () => {
+  const html = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+
+  it('ícones referenciados existem', () => {
+    const used = [
+      ...app.matchAll(/icon(?:Button|Svg)\(document, "([\w-]+)"/g),
+      ...html.matchAll(/data-icon="([\w-]+)"/g),
+    ].map((m) => m[1]);
+    assert.ok(used.some((n) => n === 'delete'));
+    for (const name of used) assert.ok(Object.hasOwn(ICONS, name), name);
+  });
+
+  it('modo seguro é barra de mensagem', () => {
+    const banner = html.slice(html.indexOf('id="safe-banner"'), html.indexOf('id="safe-exit"'));
+    assert.match(html, /<div id="safe-banner" class="[^"]*\bmessage-bar\b[^"]*\bwarning\b/);
+    assert.match(banner, /data-icon="warning"/);
+  });
+
+  it('componentes estilizados', () => {
+    assert.match(css, /\.switch:checked\s*\{[^}]*var\(--colorBrandBackground\)/);
+    assert.match(css, /\.icon-button\s*[{,]/);
+    assert.match(css, /\.message-bar\.warning\s*[{,]/);
+    assert.match(css, /\.badge\.unreviewed\s*\{[^}]*var\(--colorStatusWarning/);
+    const disabled = css.match(/button:disabled\s*\{([^}]*)\}/);
+    assert.ok(disabled);
+    assert.doesNotMatch(disabled[1], /opacity/);
+  });
+
+  it('sem setas de texto', () => {
+    assert.ok(!app.includes('text: "↑"'));
+    assert.ok(!app.includes('text: "↓"'));
+    assert.ok(!html.includes('← Voltar'));
+  });
+});
