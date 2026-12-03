@@ -250,3 +250,9 @@ button:disabled { opacity: 0.5; cursor: default; }
   .safe-banner { padding: 12px 16px; flex-wrap: wrap; }
   .plugin-settings { margin-left: 0; grid-template-columns: 1fr; }
 }
+
+/* Plugin panel */
+.plugin-panel { display: flex; flex-direction: column; gap: 10px; }
+.panel-bar { display: flex; align-items: center; gap: 10px; }
+.panel-title { margin: 0; font-size: 1rem; }
+.panel-frame iframe { display: block; width: 100%; height: min(70vh, 640px); border: 1px solid var(--line); border-radius: 10px; background: #fff; }

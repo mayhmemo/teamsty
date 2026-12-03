@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src file:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Teamsty</title>
   <link rel="stylesheet" href="style.css">
@@ -39,6 +39,13 @@
     <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins">
       <p id="plugin-status" class="status" role="status" aria-live="polite"></p>
       <ul id="plugin-list" class="plugin-list" aria-label="Plugins"></ul>
+      <div id="plugin-panel" class="plugin-panel" hidden>
+        <div class="panel-bar">
+          <button id="panel-back" class="quiet">← Voltar</button>
+          <h2 id="panel-title" class="panel-title"></h2>
+        </div>
+        <div id="panel-frame" class="panel-frame"></div>
+      </div>
     </section>
 
     <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas" hidden>
@@ -85,6 +92,7 @@
       <p class="hint">Desligado, os links continuam abrindo no app que já cuida deles.</p>
     </section>
   </main>
+  <script src="panelHost.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -228,6 +228,9 @@ function settingField(plugin, key, def) {
 function pluginRow(plugin) {
   const hasSettings = Object.keys(plugin.settings ?? {}).length > 0;
   const tools = [];
+  if (plugin.hasPanel && plugin.enabled && !plugin.error) {
+    tools.push(el("button", { text: "Abrir painel", on: { click: () => openPanel(plugin) } }));
+  }
   if (hasSettings) {
     const open = openSettings.has(plugin.id);
     tools.push(el("button", { text: "Configurações", "aria-expanded": String(open), on: { click: () => {
@@ -275,8 +278,50 @@ function pluginRow(plugin) {
   return el("li", { className: "plugin" }, children);
 }
 
+// Plugin panel: the plugin's page in a sandboxed iframe (no same-origin, so no
+// preload API); it talks to the main process only through TeamstyPanelHost.
+let panel = null;
+
+function closePanel() {
+  if (!panel) return;
+  window.removeEventListener("message", panel.listener);
+  $("panel-frame").replaceChildren();
+  $("plugin-panel").hidden = true;
+  $("plugin-list").hidden = false;
+  $("plugin-status").hidden = false;
+  panel = null;
+}
+
+function openPanel(plugin) {
+  closePanel();
+  const frame = el("iframe", { title: plugin.name, sandbox: "allow-scripts allow-forms" });
+  $("panel-title").textContent = plugin.name;
+  $("plugin-list").hidden = true;
+  $("plugin-status").hidden = true;
+  $("plugin-panel").hidden = false;
+  $("panel-frame").replaceChildren(frame);
+  frame.src = plugin.panelUrl;
+  const host = window.TeamstyPanelHost.createPanelHost({
+    pluginId: plugin.id,
+    frameWindow: frame.contentWindow,
+    api: api.plugins,
+    post: (msg) => frame.contentWindow?.postMessage(msg, "*"),
+  });
+  panel = { id: plugin.id, listener: (event) => host.onMessage(event) };
+  window.addEventListener("message", panel.listener);
+  $("panel-back").focus();
+}
+$("panel-back").addEventListener("click", () => {
+  closePanel();
+  renderPlugins();
+});
+
 async function renderPlugins() {
   const plugins = await api.plugins.list();
+  if (panel) {
+    const open = plugins.find((p) => p.id === panel.id);
+    if (!open?.hasPanel || !open.enabled || open.error) closePanel();
+  }
   const focusedId = document.activeElement?.id;
   const focusedLabel = document.activeElement?.getAttribute("aria-label");
   $("plugin-list").replaceChildren(...plugins.map(pluginRow));
