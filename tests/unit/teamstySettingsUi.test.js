@@ -205,3 +205,28 @@ describe('teamsty settings ui: componentes', () => {
     assert.ok(!html.includes('← Voltar'));
   });
 });
+
+describe('teamsty settings ui: ajustes da revisão', () => {
+  const css = read('style.css');
+  const rule = (selector) => {
+    const m = css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.[\]()+:]/g, '\\$&')}\\s*\\{([^}]*)\\}`));
+    return m ? m[1] : null;
+  };
+
+  it('itens da navegação alinhados à esquerda e sem negrito fora do selecionado', () => {
+    const item = rule('.nav-item');
+    assert.ok(item);
+    assert.match(item, /justify-content:\s*flex-start/);
+    assert.match(item, /font-weight:\s*400/);
+  });
+
+  it('atributo hidden sempre esconde (painel do plugin, formulários)', () => {
+    assert.match(css, /(?:^|\n)\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/);
+  });
+
+  it('separa os temas ligados dos desligados', () => {
+    const sep = rule('.theme.on + .theme:not(.on)');
+    assert.ok(sep);
+    assert.match(sep, /border-top:\s*2px solid var\(--colorNeutralStroke1\)/);
+  });
+});

@@ -90,6 +90,9 @@
 
 * { box-sizing: border-box; }
 
+/* Component rules set display; [hidden] must still hide. */
+[hidden] { display: none !important; }
+
 html, body { height: 100%; }
 
 body {
@@ -138,6 +141,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
   border-radius: var(--borderRadiusMedium);
   background: transparent;
   color: var(--colorNeutralForeground2);
+  justify-content: flex-start;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
 }
@@ -268,6 +273,8 @@ input[type="url"]:focus-visible, input[type="text"]:focus-visible, input[type="n
   padding: 10px 16px;
 }
 .theme + .theme, .plugin + .plugin { border-top: 1px solid var(--colorNeutralStroke2); }
+/* Where the reorderable (enabled) group ends. */
+.theme.on + .theme:not(.on) { border-top: 2px solid var(--colorNeutralStroke1); }
 
 .theme-name { font-weight: 600; overflow-wrap: anywhere; }
 .theme-meta, .plugin-desc { font-size: 12px; line-height: 16px; color: var(--colorNeutralForeground3); }
