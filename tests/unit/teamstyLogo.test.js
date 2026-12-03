@@ -54,3 +54,30 @@ describe('teamsty logo (coelho de língua de fora)', () => {
     assert.match(notice, /Copyright \(c\) Microsoft Corporation\./);
   });
 });
+
+describe('teamsty logo na bandeja e na janela', () => {
+  const TrayIconChooser = require('../../app/browser/tools/trayIconChooser');
+  const iconFolder = path.join(ROOT, 'app/teamsty/assets/icons');
+
+  it('o escolhedor da bandeja usa os ícones do Teamsty', () => {
+    for (const appIconType of ['default', 'light', 'dark']) {
+      const file = new TrayIconChooser({ appIconType }).getFile();
+      assert.equal(path.dirname(file), iconFolder, appIconType);
+      assert.ok(fs.existsSync(file), file);
+    }
+  });
+
+  it('ícone escolhido pelo usuário continua valendo', () => {
+    assert.equal(new TrayIconChooser({ appIcon: '/tmp/meu.png', appIconType: 'default' }).getFile(), '/tmp/meu.png');
+  });
+
+  it('existem todos os tamanhos e variações, com o tamanho certo', () => {
+    for (const name of ['icon', 'icon-monochrome-dark', 'icon-monochrome-light']) {
+      for (const size of [16, 96]) {
+        const png = fs.readFileSync(path.join(iconFolder, `${name}-${size}x${size}.png`));
+        assert.equal(png.readUInt32BE(16), size, `${name} ${size}`);
+        assert.equal(png.readUInt32BE(20), size, `${name} ${size}`);
+      }
+    }
+  });
+});

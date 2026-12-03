@@ -132,6 +132,10 @@
     {
       "name": "menu",
       "file": "app/menus/appMenu.js"
+    },
+    {
+      "name": "tray-icons",
+      "file": "app/browser/tools/trayIconChooser.js"
     }
   ],
   "literals": {

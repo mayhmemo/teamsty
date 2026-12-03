@@ -2,7 +2,7 @@
 
 ## Fluent Emoji
 
-O ícone do Teamsty, o logo da janela e o botão na barra do Teams partem do emoji "Rabbit face" (Flat) do [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (microsoft/fluentui-emoji), com a boca redesenhada (sorriso com a língua de fora). Arquivos: `build/teamsty-icon.svg`, `build/icons/`, `app/teamsty/settings-ui/index.html`, `app/teamsty/page/button.js`.
+O ícone do Teamsty, o logo da janela e o botão na barra do Teams partem do emoji "Rabbit face" (Flat) do [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (microsoft/fluentui-emoji), com a boca redesenhada (sorriso com a língua de fora). Arquivos: `build/teamsty-icon.svg`, `build/teamsty-tray-mono*.svg`, `build/icons/`, `app/teamsty/assets/icons/`, `app/teamsty/settings-ui/index.html`, `app/teamsty/page/button.js`.
 
 ```
 MIT License
