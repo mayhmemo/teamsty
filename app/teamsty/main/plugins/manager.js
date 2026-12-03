@@ -4,9 +4,9 @@
 // plugins down. Logs carry only error names (no paths or messages).
 const EventEmitter = require("node:events");
 const fs = require("node:fs");
-const path = require("node:path");
 const { panelUrl } = require("../pluginScheme");
-const { readManifest, settingsDefaults, isValidSetting } = require("./manifest");
+const { settingsDefaults, isValidSetting } = require("./manifest");
+const { discoverPlugins } = require("./discovery");
 const { createJsonStorage, createSecrets, pluginPaths } = require("./storage");
 const { createNativeContext } = require("./nativeContext");
 
@@ -28,20 +28,6 @@ function withTimeout(value, ms) {
   ]).finally(() => clearTimeout(timer));
 }
 
-function discover(pluginsDir) {
-  let entries;
-  try {
-    entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
-  } catch {
-    return new Map();
-  }
-  return new Map(
-    entries
-      .filter((e) => e.isDirectory())
-      .map((e) => [e.name, readManifest(path.join(pluginsDir, e.name))]),
-  );
-}
-
 function createPluginManager({
   store,
   pluginsDir,
@@ -55,7 +41,7 @@ function createPluginManager({
   startTimeoutMs = START_TIMEOUT_MS,
 }) {
   const events = new EventEmitter();
-  const plugins = discover(pluginsDir); // id -> readManifest result
+  const { plugins } = discoverPlugins({ officialDir: pluginsDir }); // id -> { source, result }
   const running = new Map(); // id -> { mod, native }
   const nativeErrors = new Map();
   const pageErrors = new Map();
@@ -74,7 +60,7 @@ function createPluginManager({
 
   const state = () => ({ enabled: [], settings: {}, ...store.get("plugins", {}) });
   const save = (next) => store.set("plugins", next);
-  const manifestOf = (id) => (plugins.get(id)?.ok ? plugins.get(id).manifest : null);
+  const manifestOf = (id) => (plugins.get(id)?.result.ok ? plugins.get(id).result.manifest : null);
   const isEnabled = (id) => state().enabled.includes(id);
 
   function values(id) {
@@ -161,7 +147,7 @@ function createPluginManager({
     list() {
       const enabled = new Set(state().enabled);
       return [...plugins.entries()]
-        .map(([id, result]) => {
+        .map(([id, { result }]) => {
           const m = result.ok ? result.manifest : null;
           return {
             id,
