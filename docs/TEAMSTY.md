@@ -57,10 +57,11 @@ Ganchos atuais (fonte: `scripts/teamsty-hooks.json`):
 | `identity-title` | `app/mainAppWindow/browserWindowManager.js` | Título da janela |
 | `identity-test-dbus`, `identity-test-theme-menu`, `identity-test-theme-icon` | `tests/unit/…` | Testes do upstream que fixavam os nomes antigos |
 | `ipc-test-allowlist` | `tests/unit/ipcValidator.test.js` | Canais `teamsty:*` são liberados por padrão, não pela lista do upstream |
+| `plugin-scheme` | `app/index.js` | Registra o esquema `teamsty-plugin://` (painéis de plugin) antes do `ready` |
 | `protocols` | `app/index.js` | Só toma os links `msteams://` se a opção "Links do Teams" (aba Sobre) estiver ligada |
 | `branding` | `package.json` | Nome, `desktopName`, appId, publicação |
 | `appdata-release-info`, `appdata-debian` | `scripts/generate*.js` | Notas de release a partir do appdata do Teamsty |
-| `main-init` | `app/index.js` | Inicialização do Teamsty no processo principal |
+| `main-init` | `app/index.js` | Inicialização do Teamsty no processo principal; passa o `ProfilesManager` (`profiles`) para os nomes dos perfis no painel |
 | `preload` | `app/browser/preload.js` | Inicialização do lado da página |
 | `frames` | `app/mainAppWindow/index.js` | Iframes da janela principal |
 | `profiles` | `app/mainAppWindow/profileViewManager.js` | Iframes dos perfis secundários; lembra qual perfil é cada página (armazenamento por perfil dos plugins) |
@@ -91,6 +92,7 @@ Plugins oficiais ficam em `app/teamsty/plugins/<id>/`, vêm com o app e são rev
 | `frames` | `"main"` (padrão) ou `"all"` |
 | `settings` | `{ chave: { type, label, default, options? } }`, com `type` `boolean`, `string` (até 1000 caracteres), `number` ou `select`. A janela gera o formulário sozinha |
 | `requiresReload` | `true` mostra "Recarregar o Teams" ao ligar ou desligar |
+| `panel` | Página `.html` que a janela do Teamsty abre com "Abrir painel" (veja [Painel](#painel-panel)) |
 
 Todo caminho precisa ficar dentro da pasta do plugin (links simbólicos para fora são recusados).
 
@@ -105,18 +107,18 @@ module.exports = {
 
 `ctx`:
 
-- `expose({ metodo(call, ...args) {} })`: métodos que a página chama. `call` traz `caller.profileId`, `profileStorage` e `profileSecrets` do perfil que chamou;
+- `expose({ metodo(call, ...args) {} })`: métodos que a página e o painel chamam. `call` traz `caller.profileId`, `caller.source` (`"page"` ou `"panel"`), `profileStorage` e `profileSecrets` do perfil que chamou. Confira `caller.source` em todo método que só um dos dois deve usar;
 - `emit(evento, dados)` para todas as páginas, `emitTo(perfil, evento, dados)` para um perfil;
 - `storage` e `secrets` globais (`get(chave, padrão)`, `set`, `delete`). `secrets` usa o `safeStorage` do Electron e falha com `secrets-unavailable` sem chaveiro;
 - `fetch` (rede do Electron), `cacheDir`, `settings.get()`/`settings.onChange(fn)`, `log.info/warn/error`.
 
-Uma exceção no `start` marca o plugin com "Falhou ao iniciar" e não afeta os outros. Um método que lança erro chega à página com o código `plugin-error`.
+Uma exceção no `start` marca o plugin com "Falhou ao iniciar" e não afeta os outros. Um método que lança erro chega à página com o código `plugin-error`, sem a mensagem. Para mostrar um texto ao usuário, lance `Object.assign(new Error("texto"), { code: "user" })`: só esse texto passa (nunca coloque caminhos ou dados do usuário nele).
 
 ### Parte de página (`page`)
 
 Exporta `start(ctx)` e `stop()`. `ctx`:
 
-- `native.call(metodo, ...args)` (Promise; erro com `code` `not-available` ou `plugin-error`) e `native.on(evento, fn)`;
+- `native.call(metodo, ...args)` (Promise; erro com `code` `not-available`, `plugin-error` ou `user`, este com a mensagem do plugin) e `native.on(evento, fn)`;
 - `settings.get()`/`settings.onChange(fn)`, ao vivo;
 - `injectCSS(css)`, `assetUrl(caminho)` (vira `data:` URL), `observe(seletor, fn)` (para cada elemento que aparece, com um único `MutationObserver` para todos os plugins), `log`.
 
@@ -125,6 +127,36 @@ Tudo que o `ctx` registra é desfeito ao desligar. Regras da página:
 - O Teams exige **Trusted Types**: nada de `innerHTML` ou scripts inline. Monte o DOM com `createElement` e `textContent`. Imagens `data:` e `blob:` funcionam;
 - O preload divide o mundo JS com a página (`contextIsolation: false`). Todo arquivo começa com `"use strict"` e nada vai para `window`;
 - Uma exceção em `start` ou num callback marca "Falhou na página". O plugin não é reiniciado até ser desligado e ligado de novo.
+
+### Painel (`panel`)
+
+O painel é a tela do plugin dentro da janela do Teamsty ("Abrir painel", com o plugin ligado). Ele roda num `<iframe sandbox="allow-scripts allow-forms">`, servido por `teamsty-plugin://<id>/<arquivo>` (`app/teamsty/main/pluginScheme.js`):
+
+- Só a pasta de um plugin ligado e com `panel` é servida, fora do modo seguro, e só tipos conhecidos (html, js, css, json, imagens, woff2);
+- O HTML vem com CSP sem rede: `script-src 'self'`, estilos inline permitidos, imagens `self` e `data:`, `connect-src 'none'`;
+- A origem é opaca: o painel não alcança a janela do Teamsty nem `localStorage`. Ele fala só por `postMessage` com `window.parent`.
+
+Protocolo (`app/teamsty/settings-ui/panelHost.js`). O painel manda `{ teamstyPanel: 1, id, op, ... }`; a janela responde `{ teamstyPanel: 1, id, ok: true, value }` ou `{ teamstyPanel: 1, id, ok: false, code, message? }` (`message` só com `code: "user"`):
+
+| `op` | Campos | Resposta |
+|---|---|---|
+| `profiles` | | `[{ key, name }]` dos perfis com o Teams aberto (`"default"` é a "Conta principal") |
+| `call` | `profile`, `method`, `args` (lista) | O valor do método nativo, chamado com `caller.source = "panel"` e o perfil pedido |
+| `saveFile` | `name`, `text` | `{ saved }`, depois do diálogo "Salvar como" |
+| `copy` | `text` | `null`, com o texto na área de transferência |
+
+O id do plugin é fixado pela janela: um painel não chama outro plugin. Perfil que não está aberto responde `invalid`.
+
+### Decor
+
+O `decor` é o [teams-decor](https://github.com/mayhmemo/teams-decor) dentro do Teamsty: mesmo servidor, mesmo protocolo e o mesmo backup de chave. O núcleo vive **no teams-decor** e é copiado para cá:
+
+- Vêm de `teams-decor/extension/`: `lib/**`, `decorations/**`, `popup.html/js`, `options.html/js` e `content.css` (como `style.css`). O `SOURCE.json` guarda o commit e o hash de cada arquivo;
+- São do Teamsty: `plugin.json`, `native.js` e `native/` (serviço, chave por perfil nos `secrets`, cache de imagens em disco), `page.js` (liga o `page-core` ao `ctx`) e `host.js`/`host.css` (o ambiente das telas no painel, com a barra de perfil).
+
+Mudança no comportamento do Decor vai no teams-decor; depois do commit lá, `npm run teamsty:sync-decor` (origem `../teams-decor`, ou `--from <pasta>`) traz a cópia. Nunca edite os arquivos copiados: `npm run teamsty:check` acusa a diferença. Ao subir a versão da extensão, suba a do `plugin.json` junto (um teste confere).
+
+Cada perfil tem a sua chave e o seu GUID: a página informa à parte nativa quem está logado (`me`), e o painel só escolhe decoração para o perfil com o Teams aberto.
 
 ### Modo seguro
 
