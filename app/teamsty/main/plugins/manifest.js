@@ -91,11 +91,14 @@ function readManifest(dir) {
     return values.every(Boolean) ? { value: values } : { error: `arquivo fora do plugin: ${field}` };
   };
 
+  if (raw.panel != null && (typeof raw.panel !== "string" || !/\.html$/i.test(raw.panel))) return failure(INVALID);
+
   const page = resolveOne("page");
   const native = resolveOne("native");
+  const panel = resolveOne("panel");
   const styles = resolveList("styles");
   const assets = resolveList("assets", { file: false });
-  for (const r of [page, native, styles, assets]) if (r.error) return failure(r.error);
+  for (const r of [page, native, panel, styles, assets]) if (r.error) return failure(r.error);
 
   const settings = raw.settings ?? {};
   if (typeof settings !== "object" || Array.isArray(settings)) return failure(INVALID);
@@ -115,6 +118,7 @@ function readManifest(dir) {
       dir: realDir,
       page: page.value,
       native: native.value,
+      panel: panel.value,
       styles: styles.value,
       assets: assets.value,
       frames,

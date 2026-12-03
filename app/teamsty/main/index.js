@@ -3,10 +3,10 @@ const path = require("node:path");
 
 let services = null;
 
-function init({ app, ipcMain, config } = {}) {
+function init({ app, ipcMain, config, profiles } = {}) {
   void config;
   const { default: Store } = require("electron-store");
-  const { net, shell, dialog, safeStorage } = require("electron");
+  const { net, shell, dialog, safeStorage, clipboard } = require("electron");
   const { createSafeMode } = require("./safeMode");
   const { createPluginManager } = require("./plugins/manager");
   const { getPageRegistry } = require("./pages");
@@ -56,6 +56,10 @@ function init({ app, ipcMain, config } = {}) {
       setMsteams: (on) => protocols.setMsteamsEnabled(on, { store }),
     },
     getWindow: () => require("./window").getTeamstyWindow(),
+    profiles,
+    dialog,
+    clipboard,
+    writeFile: (file, text) => require("node:fs/promises").writeFile(file, text, { mode: 0o600 }),
   });
   require("./pageIpc").registerPageIpc({
     ipcMain,

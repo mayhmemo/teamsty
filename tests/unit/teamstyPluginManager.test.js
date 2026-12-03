@@ -248,4 +248,37 @@ describe('teamsty plugin manager', () => {
     await Promise.all([mgr.setEnabled('alfa', true), mgr.setEnabled('alfa', true), mgr.startAll()]);
     assert.equal(starts, 1);
   });
+
+  it('erro com code user passa a mensagem; erro comum continua plugin-error', async () => {
+    plugin('alfa', { native: 'native.js' }, {
+      'native.js': nativeSource(`{ start(ctx) { ctx.expose({
+        avisa() { throw Object.assign(new Error('Senha incorreta.'), { code: 'user' }); },
+        quebra() { throw new Error('/home/x/segredo'); },
+      }); } }`),
+    });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    await assert.rejects(mgr.call('alfa', 'avisa', [], { profileKey: 'default' }), (err) => err.code === 'user' && err.message === 'Senha incorreta.');
+    await assert.rejects(mgr.call('alfa', 'quebra', [], { profileKey: 'default' }), (err) => err.code === 'plugin-error' && !err.message.includes('segredo'));
+  });
+
+  it('caller.source chega ao método', async () => {
+    plugin('alfa', { native: 'native.js' }, {
+      'native.js': nativeSource(`{ start(ctx) { ctx.expose({ quem(call) { return call.caller; } }); } }`),
+    });
+    const mgr = make();
+    await mgr.setEnabled('alfa', true);
+    assert.deepEqual(await mgr.call('alfa', 'quem', [], { profileKey: 'default' }), { profileId: 'default', source: 'page' });
+    assert.deepEqual(await mgr.call('alfa', 'quem', [], { profileKey: 'p1', source: 'panel' }), { profileId: 'p1', source: 'panel' });
+  });
+
+  it('list traz hasPanel e panelUrl', () => {
+    plugin('alfa', { panel: 'p.html' }, { 'p.html': '<p></p>' });
+    plugin('bravo');
+    const [alfa, bravo] = make().list();
+    assert.equal(alfa.hasPanel, true);
+    assert.match(alfa.panelUrl, /^file:\/\/.*\/alfa\/p\.html$/);
+    assert.equal(bravo.hasPanel, false);
+    assert.equal(bravo.panelUrl, null);
+  });
 });

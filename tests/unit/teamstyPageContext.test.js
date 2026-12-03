@@ -72,6 +72,7 @@ describe('teamsty page context', () => {
     const ipc = {
       invoke: async (...args) => {
         invoked.push(args);
+        if (args[2] === 'aviso') return { ok: false, code: 'user', message: 'Abra o Teams.' };
         return args[2] === 'bad' ? { ok: false, code: 'not-available' } : { ok: true, value: args[3].length };
       },
     };
@@ -107,6 +108,10 @@ describe('teamsty page context', () => {
     assert.equal(await page.ctx.native.call('soma', 1, 2), 2);
     assert.deepEqual(invoked[0], ['teamsty:page:call', 'alfa', 'soma', [1, 2]]);
     await assert.rejects(page.ctx.native.call('bad'), { code: 'not-available' });
+  });
+
+  it('native.call rejeita com a mensagem do usuário', async () => {
+    await assert.rejects(page.ctx.native.call('aviso'), (err) => err.code === 'user' && err.message === 'Abra o Teams.');
   });
 
   it('native.on e settings recebem eventos', () => {

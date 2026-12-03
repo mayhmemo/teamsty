@@ -76,7 +76,8 @@ function createPageContext(options) {
         const result = await ipc.invoke("teamsty:page:call", id, method, args);
         if (own(result, "ok") === true) return own(result, "value");
         const code = own(result, "code");
-        throw Object.assign(new Error("Plugin call failed"), { code: typeof code === "string" ? code : "plugin-error" });
+        const message = code === "user" && typeof own(result, "message") === "string" ? own(result, "message") : "Plugin call failed";
+        throw Object.assign(new Error(message), { code: typeof code === "string" ? code : "plugin-error" });
       },
       on(event, fn) {
         if (disposed) return () => {};

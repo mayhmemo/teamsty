@@ -1,6 +1,7 @@
 // IPC for the Teamsty window. Every teamsty:* channel only answers app pages
 // (see the ipc-sender hook), and each handler checks its own arguments, so a
 // bad call fails without touching the theme service.
+const path = require("node:path");
 
 const CHANNELS = [
   "teamsty:themes:list",
@@ -101,11 +102,28 @@ const PLUGIN_CHANNELS = [
   "teamsty:general:set-msteams",
   "teamsty:safe-mode:get",
   "teamsty:safe-mode:exit",
+  "teamsty:plugins:panel-profiles",
+  "teamsty:plugins:panel-call",
+  "teamsty:plugins:save-file",
+  "teamsty:plugins:copy-text",
 ];
 
-// Plugins tab, general options and safe mode. `general` is
-// { get() -> { msteams }, setMsteams(on) }.
-function registerPluginIpc({ ipcMain, manager, pages, safeMode, app, general, getWindow }) {
+const ROOT_PROFILE_NAME = "Conta principal";
+const MAX_COPY = 100_000;
+const MAX_SAVE = 1_000_000;
+
+// Plugins tab, plugin panels, general options and safe mode. `general` is
+// { get() -> { msteams }, setMsteams(on) }; `profiles` is upstream's
+// ProfilesManager (only list() is used, for names).
+function registerPluginIpc({ ipcMain, manager, pages, safeMode, app, general, getWindow, profiles, dialog, clipboard, writeFile }) {
+  const hasPanel = (id) => manager.list().some((p) => p.id === id && p.hasPanel);
+  const knownProfile = (key) => key === "default" || pages.liveProfiles().some((p) => p.key === key);
+  const profileName = (profileId) => {
+    if (profileId == null) return ROOT_PROFILE_NAME;
+    const record = (profiles?.list?.() ?? []).find((p) => p?.id === profileId);
+    return typeof record?.name === "string" && record.name.trim() ? record.name : ROOT_PROFILE_NAME;
+  };
+
   const handlers = {
     "teamsty:plugins:list": () => manager.list(),
     "teamsty:plugins:set-enabled": async (id, on) => {
@@ -131,6 +149,41 @@ function registerPluginIpc({ ipcMain, manager, pages, safeMode, app, general, ge
     "teamsty:general:set-msteams": (on) => {
       expect(typeof on === "boolean", "on");
       general.setMsteams(on);
+    },
+    "teamsty:plugins:panel-profiles": (id) => {
+      expect(isString(id), "id");
+      if (!hasPanel(id)) return [];
+      return pages.liveProfiles().map(({ key, profileId }) => ({ key, name: profileName(profileId) }));
+    },
+    "teamsty:plugins:panel-call": async (id, profileKey, method, args) => {
+      expect(isString(id), "id");
+      expect(isString(profileKey), "profileKey");
+      expect(isString(method), "method");
+      expect(Array.isArray(args), "args");
+      if (!hasPanel(id) || !knownProfile(profileKey)) return { ok: false, code: "invalid" };
+      try {
+        return { ok: true, value: await manager.call(id, method, args, { profileKey, source: "panel" }) };
+      } catch (error) {
+        if (error?.code === "user") return { ok: false, code: "user", message: String(error.message) };
+        if (isString(error?.code)) return { ok: false, code: error.code };
+        throw error;
+      }
+    },
+    "teamsty:plugins:save-file": async (defaultName, text) => {
+      expect(isString(defaultName) && defaultName.length <= 200, "defaultName");
+      expect(typeof text === "string" && text.length <= MAX_SAVE, "text");
+      const win = getWindow();
+      const result = await dialog.showSaveDialog(win && !win.isDestroyed?.() ? win : undefined, {
+        defaultPath: path.basename(defaultName),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (result.canceled || !result.filePath) return { ok: true, saved: false };
+      await writeFile(result.filePath, text);
+      return { ok: true, saved: true };
+    },
+    "teamsty:plugins:copy-text": (text) => {
+      expect(typeof text === "string" && text.length <= MAX_COPY, "text");
+      clipboard.writeText(text);
     },
     "teamsty:safe-mode:get": () => ({ active: safeMode.active, reason: safeMode.reason }),
     "teamsty:safe-mode:exit": () => {

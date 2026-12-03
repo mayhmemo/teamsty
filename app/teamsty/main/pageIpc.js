@@ -39,6 +39,7 @@ function registerPageIpc({ ipcMain, manager, pages, openWindow, safeMode, window
       const value = await manager.call(pluginId, method, args, { profileKey: pages.profileKeyOf(event.sender) });
       return { ok: true, value };
     } catch (err) {
+      if (err?.code === "user") return { ok: false, code: "user", message: String(err.message) };
       if (typeof err?.code === "string") return { ok: false, code: err.code };
       throw err;
     }

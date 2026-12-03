@@ -99,4 +99,17 @@ describe('teamsty plugin manifest', () => {
     assert.equal(r.manifest.assets.length, 1);
     assert.deepEqual(readManifest(makePlugin('xau', base({ id: 'xau', frames: 'some' }))), { ok: false, error: 'plugin.json ausente ou inválido' });
   });
+
+  it('panel dentro da pasta vira caminho real', () => {
+    const r = readManifest(makePlugin('ola', base({ panel: 'tela.html' }), { 'tela.html': '<p>oi</p>' }));
+    assert.equal(r.ok, true, r.error);
+    assert.equal(r.manifest.panel, fs.realpathSync(path.join(root, 'ola', 'tela.html')));
+    assert.equal(readManifest(makePlugin('sem', base({ id: 'sem' }))).manifest.panel, null);
+  });
+
+  it('panel fora da pasta ou não .html é recusado', () => {
+    fs.writeFileSync(path.join(root, 'fora.html'), 'x');
+    assert.deepEqual(readManifest(makePlugin('ola', base({ panel: '../fora.html' }))), { ok: false, error: 'arquivo fora do plugin: panel' });
+    assert.deepEqual(readManifest(makePlugin('xau', base({ id: 'xau', panel: 'p.js' }), { 'p.js': 'x' })), { ok: false, error: 'plugin.json ausente ou inválido' });
+  });
 });
