@@ -151,7 +151,7 @@ async function loadSections() {
   await loadSections();
   guid = await host.findGuid();
   if (!guid) {
-    setStatus('Abra o Teams (teams.microsoft.com) nesta aba para escolher sua decoração.');
+    setStatus(host.texts?.noTeams ?? 'Abra o Teams (teams.microsoft.com) nesta aba para escolher sua decoração.');
     return;
   }
   try {

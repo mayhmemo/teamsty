@@ -1,6 +1,6 @@
 {
   "repo": "teams-decor",
-  "commit": "334c58fd0216968c0f35613bf8c7319a77615aef",
+  "commit": "b54d87dbd0be4ec781cbc308de7f04fa95e62828",
   "version": "0.2.5",
   "files": {
     "decorations/aro-dourado.svg": "0cecd3b9e665e4a4d255dca6420ce3a3c0ca747db68ee42cd7779f54b2a2f1d3",
@@ -23,7 +23,7 @@
     "options.html": "b27cf20f9e8964b2a082937178d06d8ca81b89a8cc7e7f06cbe02a80db44936e",
     "options.js": "4fd440059ebb0ad19b24d2920f82f221cd0198327388c3165840ea7ef0631ebf",
     "popup.html": "07afcbf123abf935daac8c7ee036370d3547b763693f8cbf9f514ca061b7dafc",
-    "popup.js": "6a1267163a50f1323fee558d074203f5894b0ca5e62c90e0290e39a20df6b901",
+    "popup.js": "dd4da14278c9f162d00392f20c90d6997c8a3e95742a4edd5be06c8ded305cc1",
     "style.css": "322f871b79ccd89bdb12073f71c36ff3394c2d1843577d06bcac959d1b068502"
   }
 }
