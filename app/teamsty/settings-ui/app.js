@@ -19,6 +19,7 @@ const IMPORT_ERROR_TEXT = {
 };
 
 const $ = (id) => document.getElementById(id);
+const { iconSvg, iconButton } = window.TeamstyIcons;
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -30,6 +31,15 @@ function el(tag, props = {}, children = []) {
   }
   node.append(...children);
   return node;
+}
+
+// Switch with its state as text on the left, like Teams settings. The text
+// comes from CSS and is hidden from screen readers (the switch says it).
+function switchField(props) {
+  return el("span", { className: "switch-field" }, [
+    el("span", { className: "switch-state", "aria-hidden": "true" }),
+    el("input", { type: "checkbox", className: "switch", role: "switch", ...props }),
+  ]);
 }
 
 function setStatus(text, isError = false) {
@@ -62,14 +72,28 @@ function selectTab(tab) {
     t.tabIndex = selected ? 0 : -1;
     $(t.getAttribute("aria-controls")).hidden = !selected;
   }
+  $("page-title").textContent = tab.querySelector(".nav-label").textContent;
   tab.focus();
 }
+// Vertical list: up/down move, left/right too, Home/End jump to the ends.
+const TAB_KEYS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 for (const tab of tabs) {
   tab.addEventListener("click", () => selectTab(tab));
   tab.addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (step) selectTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]);
+    const at = tabs.indexOf(tab);
+    let next = null;
+    if (e.key in TAB_KEYS) next = (at + TAB_KEYS[e.key] + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    selectTab(tabs[next]);
   });
+}
+
+// Static icons in the page (navigation, buttons, message bar).
+for (const slot of document.querySelectorAll("[data-icon]")) {
+  slot.replaceChildren(iconSvg(document, slot.dataset.icon));
 }
 
 // Theme list
@@ -77,25 +101,25 @@ function themeRow(theme, index, enabledCount) {
   const tools = [];
   if (theme.enabled) {
     tools.push(
-      el("button", { className: "icon", text: "↑", title: "Subir", "aria-label": `Subir ${theme.name}`, disabled: index === 0,
-        on: { click: () => run(() => api.themes.move(theme.id, index - 1)) } }),
-      el("button", { className: "icon", text: "↓", title: "Descer", "aria-label": `Descer ${theme.name}`, disabled: index === enabledCount - 1,
-        on: { click: () => run(() => api.themes.move(theme.id, index + 1)) } }),
+      iconButton(document, "up", `Subir ${theme.name}`, { disabled: index === 0,
+        onClick: () => run(() => api.themes.move(theme.id, index - 1)) }),
+      iconButton(document, "down", `Descer ${theme.name}`, { disabled: index === enabledCount - 1,
+        onClick: () => run(() => api.themes.move(theme.id, index + 1)) }),
     );
   }
   if (theme.source === "url") {
     tools.push(
-      el("button", { text: "Atualizar", on: { click: () => run(() => api.themes.refreshUrl(theme.id), { success: `${theme.name} atualizado` }) } }),
-      el("button", { text: "Remover", on: { click: () => run(() => api.themes.removeUrl(theme.id), { success: `${theme.name} removido` }) } }),
+      iconButton(document, "refresh", `Atualizar ${theme.name}`, {
+        onClick: () => run(() => api.themes.refreshUrl(theme.id), { success: `${theme.name} atualizado` }) }),
+      iconButton(document, "delete", `Remover ${theme.name}`, {
+        onClick: () => run(() => api.themes.removeUrl(theme.id), { success: `${theme.name} removido` }) }),
     );
   }
   const meta = theme.missing
     ? "Não foi baixado. Clique em Atualizar para tentar de novo."
     : [theme.author && `por ${theme.author}`, theme.description].filter(Boolean).join(". ");
   return el("li", { className: theme.enabled ? "theme on" : "theme" }, [
-    el("input", { type: "checkbox", className: "switch", role: "switch", checked: theme.enabled, "aria-label": `Usar ${theme.name}`,
-      on: { change: (e) => run(() => api.themes.setEnabled(theme.id, e.target.checked)) } }),
-    el("div", {}, [
+    el("div", { className: "setting-text" }, [
       el("div", { className: "theme-name" }, [
         theme.name,
         el("span", { className: "badge", text: SOURCE_LABEL[theme.source] ?? theme.source }),
@@ -103,7 +127,11 @@ function themeRow(theme, index, enabledCount) {
       ]),
       ...(meta ? [el("div", { className: theme.missing ? "theme-meta error" : "theme-meta", text: meta })] : []),
     ]),
-    el("div", { className: "theme-tools" }, tools),
+    el("div", { className: "theme-tools" }, [
+      ...tools,
+      switchField({ checked: theme.enabled, "aria-label": `Usar ${theme.name}`,
+        on: { change: (e) => run(() => api.themes.setEnabled(theme.id, e.target.checked)) } }),
+    ]),
   ]);
 }
 
@@ -202,7 +230,7 @@ function settingField(plugin, key, def) {
   const value = plugin.values[key];
   let input;
   if (def.type === "boolean") {
-    input = el("input", { type: "checkbox", className: "switch", role: "switch", checked: value === true,
+    input = switchField({ id: fieldId, checked: value === true,
       on: { change: (e) => saveSetting(plugin, key, e.target.checked) } });
   } else if (def.type === "select") {
     input = el("select", { on: { change: (e) => {
@@ -221,66 +249,68 @@ function settingField(plugin, key, def) {
       textTimers.set(timerKey, setTimeout(() => saveSetting(plugin, key, e.target.value), 500));
     } } });
   }
-  input.id = fieldId;
-  return [el("label", { htmlFor: fieldId, text: def.label }), input];
+  if (def.type !== "boolean") input.id = fieldId;
+  return el("div", { className: "setting-row" }, [
+    el("label", { className: "setting-label", htmlFor: fieldId, text: def.label }),
+    input,
+  ]);
 }
 
 function pluginRow(plugin) {
   const hasSettings = Object.keys(plugin.settings ?? {}).length > 0;
   const tools = [];
   if (plugin.hasPanel && plugin.enabled && !plugin.error) {
-    tools.push(el("button", { text: "Abrir painel", on: { click: () => openPanel(plugin) } }));
+    tools.push(el("button", { on: { click: () => openPanel(plugin) } }, [iconSvg(document, "open"), "Abrir painel"]));
   }
   if (hasSettings) {
     const open = openSettings.has(plugin.id);
-    tools.push(el("button", { text: "Configurações", "aria-expanded": String(open), on: { click: () => {
+    tools.push(el("button", { "aria-expanded": String(open), on: { click: () => {
       if (openSettings.has(plugin.id)) openSettings.delete(plugin.id);
       else openSettings.add(plugin.id);
       renderPlugins();
-    } } }));
+    } } }, [iconSvg(document, "settings"), "Configurações"]));
   }
   const meta = [plugin.version && `v${plugin.version}`, plugin.authors?.length && `por ${plugin.authors.join(", ")}`].filter(Boolean).join(", ");
-  const body = [
-    el("div", { className: "theme-name" }, [
+  const heading = [
+    el("h2", { className: "card-title theme-name" }, [
       plugin.name,
       plugin.official === false
         ? el("span", { className: "badge unreviewed", text: "Não revisado" })
         : el("span", { className: "badge", text: "Oficial" }),
     ]),
-    ...(plugin.description ? [el("div", { className: "plugin-desc", text: plugin.description })] : []),
-    ...(meta ? [el("div", { className: "theme-meta", text: meta })] : []),
-    ...(plugin.error ? [el("div", { className: "plugin-error", text: plugin.error })] : []),
+    ...(plugin.description ? [el("p", { className: "card-desc", text: plugin.description })] : []),
+    ...(meta ? [el("p", { className: "card-desc", text: meta })] : []),
+    ...(plugin.error ? [el("p", { className: "plugin-error", text: plugin.error })] : []),
   ];
-  const children = [
-    el("div", { className: "plugin-head" }, [
-      el("input", { type: "checkbox", className: "switch", role: "switch", checked: plugin.enabled, "aria-label": `Usar ${plugin.name}`,
-        disabled: plugin.valid === false,
-        on: { change: async (e) => {
-          e.target.disabled = true;
-          try {
-            const result = await api.plugins.setEnabled(plugin.id, e.target.checked);
-            if (result?.ok !== false && plugin.requiresReload) needsReload.add(plugin.id);
-          } catch {
-            setPluginStatus("Não foi possível mudar esse plugin", true);
-          }
-          renderPlugins();
-        } } }),
-      el("div", {}, body),
-      el("div", { className: "theme-tools" }, tools),
-    ]),
-  ];
+  const toggle = switchField({ checked: plugin.enabled, "aria-label": `Usar ${plugin.name}`, disabled: plugin.valid === false,
+    on: { change: async (e) => {
+      e.target.disabled = true;
+      try {
+        const result = await api.plugins.setEnabled(plugin.id, e.target.checked);
+        if (result?.ok !== false && plugin.requiresReload) needsReload.add(plugin.id);
+      } catch {
+        setPluginStatus("Não foi possível mudar esse plugin", true);
+      }
+      renderPlugins();
+    } } });
+  const body = [];
+  if (tools.length) body.push(el("div", { className: "actions" }, tools));
   if (hasSettings && openSettings.has(plugin.id)) {
-    children.push(el("div", { className: "plugin-settings" },
-      Object.entries(plugin.settings).flatMap(([key, def]) => settingField(plugin, key, def))));
+    body.push(el("div", { className: "plugin-settings" },
+      Object.entries(plugin.settings).map(([key, def]) => settingField(plugin, key, def))));
   }
   if (needsReload.has(plugin.id)) {
-    children.push(el("button", { className: "reload primary", text: "Recarregar o Teams", on: { click: async () => {
+    body.push(el("div", {}, [el("button", { className: "primary", text: "Recarregar o Teams", on: { click: async () => {
       needsReload.delete(plugin.id);
       await api.plugins.reloadTeams();
       renderPlugins();
-    } } }));
+    } } })]));
   }
-  return el("li", { className: "plugin" }, children);
+  const iconSlot = el("span", { className: "card-icon" }, [iconSvg(document, "puzzle")]);
+  return el("li", { className: "plugin card" }, [
+    el("div", { className: "card-header" }, [iconSlot, el("div", { className: "card-heading" }, heading), toggle]),
+    ...(body.length ? [el("div", { className: "card-body" }, body)] : []),
+  ]);
 }
 
 // Plugin panel: the plugin's page in a sandboxed iframe (no same-origin, so no
@@ -394,7 +424,8 @@ $("dev-open-folder").addEventListener("click", async () => {
   }
 });
 $("dev-reload").addEventListener("click", async (e) => {
-  e.target.disabled = true;
+  const button = e.currentTarget;
+  button.disabled = true;
   setDevStatus("Recarregando…");
   try {
     await api.developer.reload();
@@ -402,7 +433,7 @@ $("dev-reload").addEventListener("click", async (e) => {
   } catch {
     setDevStatus("Algo deu errado", true);
   }
-  e.target.disabled = false;
+  button.disabled = false;
   renderLogs();
 });
 $("dev-logs-refresh").addEventListener("click", () => renderLogs());

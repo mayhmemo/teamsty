@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
+  <nav class="sidebar" aria-label="Teamsty">
+    <header class="pane-header">
       <svg class="mark" viewBox="64 64 896 896" aria-hidden="true">
         <rect x="64" y="64" width="896" height="896" rx="220" fill="#6b4ce6"/>
         <path d="M232 440 Q512 760 792 440 Q512 560 232 440 Z" fill="#2a1a5e"/>
@@ -19,30 +19,44 @@
         <circle cx="652" cy="330" r="46" fill="#fff"/>
       </svg>
       <span class="wordmark">Teamsty</span>
+    </header>
+    <div class="tabs" role="tablist" aria-label="Seções" aria-orientation="vertical">
+      <button role="tab" id="tab-plugins" class="nav-item" aria-controls="panel-plugins" aria-selected="true">
+        <span class="nav-icon" data-icon="puzzle"></span><span class="nav-label">Plugins</span>
+      </button>
+      <button role="tab" id="tab-temas" class="nav-item" aria-controls="panel-temas" aria-selected="false" tabindex="-1">
+        <span class="nav-icon" data-icon="paint"></span><span class="nav-label">Temas</span>
+      </button>
+      <button role="tab" id="tab-dev" class="nav-item" aria-controls="panel-dev" aria-selected="false" tabindex="-1">
+        <span class="nav-icon" data-icon="code"></span><span class="nav-label">Desenvolvedor</span>
+      </button>
+      <button role="tab" id="tab-sobre" class="nav-item nav-bottom" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">
+        <span class="nav-icon" data-icon="info"></span><span class="nav-label">Sobre</span>
+      </button>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Seções">
-      <button role="tab" id="tab-plugins" aria-controls="panel-plugins" aria-selected="true">Plugins</button>
-      <button role="tab" id="tab-temas" aria-controls="panel-temas" aria-selected="false" tabindex="-1">Temas</button>
-      <button role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false" tabindex="-1">Desenvolvedor</button>
-      <button role="tab" id="tab-sobre" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">Sobre</button>
-    </nav>
-  </header>
+  </nav>
 
-  <div id="safe-banner" class="safe-banner" role="alert" hidden>
-    <div>
-      <strong>Modo seguro: plugins e temas estão desligados.</strong>
-      <span id="safe-reason"></span>
+  <main class="content">
+    <header class="pane-header">
+      <h1 id="page-title" class="page-title">Plugins</h1>
+    </header>
+
+    <div class="pane-body">
+    <div id="safe-banner" class="message-bar warning" role="alert" hidden>
+      <span class="message-icon" data-icon="warning"></span>
+      <div class="message-body">
+        <strong>Modo seguro: plugins e temas estão desligados.</strong>
+        <span id="safe-reason"></span>
+      </div>
+      <button id="safe-exit" class="primary">Sair do modo seguro</button>
     </div>
-    <button id="safe-exit" class="primary">Sair do modo seguro</button>
-  </div>
 
-  <main>
     <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins">
       <p id="plugin-status" class="status" role="status" aria-live="polite"></p>
       <ul id="plugin-list" class="plugin-list" aria-label="Plugins"></ul>
       <div id="plugin-panel" class="plugin-panel" hidden>
         <div class="panel-bar">
-          <button id="panel-back" class="quiet">← Voltar</button>
+          <button id="panel-back" class="quiet"><span class="button-icon" data-icon="back"></span>Voltar</button>
           <h2 id="panel-title" class="panel-title"></h2>
         </div>
         <div id="panel-frame" class="panel-frame"></div>
@@ -50,78 +64,140 @@
     </section>
 
     <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas" hidden>
-      <div class="actions">
-        <button id="add-url" class="primary">Adicionar link</button>
-        <button id="import-file">Importar arquivo…</button>
-        <button id="open-folder" class="quiet">Abrir pasta de temas</button>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon" data-icon="color"></span>
+          <div class="card-heading">
+            <h2 class="card-title">Temas</h2>
+            <p class="card-desc">Temas por link podem carregar imagens e fontes de outros sites.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="actions">
+            <button id="add-url" class="primary"><span class="button-icon" data-icon="add"></span>Adicionar link</button>
+            <button id="import-file"><span class="button-icon" data-icon="upload"></span>Importar arquivo…</button>
+            <button id="open-folder" class="quiet"><span class="button-icon" data-icon="folder"></span>Abrir pasta de temas</button>
+          </div>
+
+          <form id="url-form" class="url-form" hidden>
+            <label for="url-input">Link do tema (.css)</label>
+            <div class="url-row">
+              <input id="url-input" type="url" placeholder="https://exemplo.com/tema.css" autocomplete="off" spellcheck="false">
+              <button type="submit" class="primary">Adicionar</button>
+              <button type="button" id="url-cancel" class="quiet">Cancelar</button>
+            </div>
+          </form>
+
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+          <ul id="theme-list" class="theme-list" aria-label="Temas"></ul>
+        </div>
       </div>
 
-      <form id="url-form" class="url-form" hidden>
-        <label for="url-input">Link do tema (.css)</label>
-        <div class="url-row">
-          <input id="url-input" type="url" placeholder="https://exemplo.com/tema.css" autocomplete="off" spellcheck="false">
-          <button type="submit" class="primary">Adicionar</button>
-          <button type="button" id="url-cancel" class="quiet">Cancelar</button>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon" data-icon="paint"></span>
+          <div class="card-heading">
+            <h2 class="card-title"><label for="quickcss">QuickCSS</label></h2>
+            <p class="card-desc">Aplicado depois de todos os temas, enquanto você digita.</p>
+          </div>
         </div>
-      </form>
-
-      <p id="status" class="status" role="status" aria-live="polite"></p>
-
-      <ul id="theme-list" class="theme-list" aria-label="Temas"></ul>
-      <p class="note">Temas por link podem carregar imagens e fontes de outros sites.</p>
-
-      <h2 class="section-title"><label for="quickcss">QuickCSS</label></h2>
-      <p class="hint">Aplicado depois de todos os temas, enquanto você digita.</p>
-      <div class="editor">
-        <textarea id="quickcss" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/* seu CSS aqui */"></textarea>
-        <span id="quickcss-state" class="saved" aria-live="polite"></span>
+        <div class="card-body">
+          <div class="editor">
+            <textarea id="quickcss" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/* seu CSS aqui */"></textarea>
+            <span id="quickcss-state" class="saved" aria-live="polite"></span>
+          </div>
+        </div>
       </div>
     </section>
 
     <section id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" hidden>
-      <label class="option">
-        <input type="checkbox" id="dev-mode" class="switch" role="switch">
-        <span>Modo desenvolvedor</span>
-      </label>
-      <p class="hint">Carrega plugins da pasta abaixo. Eles não são revisados.</p>
-
-      <div id="dev-tools" hidden>
-        <p class="dev-path" id="dev-path"></p>
-        <div class="actions">
-          <button id="dev-open-folder">Abrir pasta de plugins</button>
-          <button id="dev-reload" class="primary">Recarregar plugins</button>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon" data-icon="code"></span>
+          <div class="card-heading">
+            <h2 class="card-title">Plugins externos</h2>
+          </div>
         </div>
-        <div id="dev-ignored" hidden>
-          <h2 class="section-title">Ignorados</h2>
-          <ul id="dev-ignored-list" class="dev-ignored"></ul>
+        <div class="card-body">
+          <div class="setting-row">
+            <div class="setting-text">
+              <label for="dev-mode" class="setting-label">Modo desenvolvedor</label>
+              <p class="setting-desc">Carrega plugins da pasta abaixo. Eles não são revisados.</p>
+            </div>
+            <span class="switch-field"><span class="switch-state" aria-hidden="true"></span><input type="checkbox" id="dev-mode" class="switch" role="switch"></span>
+          </div>
+
+          <div id="dev-tools" hidden>
+            <p class="dev-path" id="dev-path"></p>
+            <div class="actions">
+              <button id="dev-open-folder"><span class="button-icon" data-icon="folder"></span>Abrir pasta de plugins</button>
+              <button id="dev-reload" class="primary"><span class="button-icon" data-icon="refresh"></span>Recarregar plugins</button>
+            </div>
+            <div id="dev-ignored" hidden>
+              <h3 class="setting-label">Ignorados</h3>
+              <ul id="dev-ignored-list" class="dev-ignored"></ul>
+            </div>
+          </div>
+          <p id="dev-status" class="status" role="status" aria-live="polite"></p>
         </div>
       </div>
-      <p id="dev-status" class="status" role="status" aria-live="polite"></p>
 
-      <h2 class="section-title">Logs</h2>
-      <p class="hint">O que os plugins escreveram com <code>ctx.log</code> no processo principal, e as falhas deles. Os logs da página ficam nas ferramentas de desenvolvedor do Teams.</p>
-      <div class="actions">
-        <button id="dev-logs-refresh">Atualizar</button>
-        <button id="dev-logs-copy" class="quiet">Copiar</button>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon" data-icon="document"></span>
+          <div class="card-heading">
+            <h2 class="card-title">Logs</h2>
+            <p class="card-desc">O que os plugins escreveram com <code>ctx.log</code> no processo principal, e as falhas deles. Os logs da página ficam nas ferramentas de desenvolvedor do Teams.</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="actions">
+            <button id="dev-logs-refresh"><span class="button-icon" data-icon="refresh"></span>Atualizar</button>
+            <button id="dev-logs-copy" class="quiet"><span class="button-icon" data-icon="copy"></span>Copiar</button>
+          </div>
+          <pre id="dev-logs" class="dev-logs" tabindex="0" aria-label="Logs dos plugins"></pre>
+        </div>
       </div>
-      <pre id="dev-logs" class="dev-logs" tabindex="0" aria-label="Logs dos plugins"></pre>
     </section>
 
     <section id="panel-sobre" role="tabpanel" aria-labelledby="tab-sobre" hidden>
-      <dl class="about">
-        <dt>Versão</dt><dd id="about-version">…</dd>
-        <dt>Base</dt><dd id="about-upstream">…</dd>
-        <dt>Código</dt><dd><a id="about-repo" href="#">…</a></dd>
-      </dl>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon" data-icon="info"></span>
+          <div class="card-heading">
+            <h2 class="card-title">Teamsty</h2>
+          </div>
+        </div>
+        <div class="card-body">
+          <dl class="about">
+            <dt>Versão</dt><dd id="about-version">…</dd>
+            <dt>Base</dt><dd id="about-upstream">…</dd>
+            <dt>Código</dt><dd><a id="about-repo" href="#">…</a></dd>
+          </dl>
+        </div>
+      </div>
 
-      <h2 class="section-title">Links do Teams</h2>
-      <label class="option">
-        <input type="checkbox" id="msteams" class="switch" role="switch">
-        <span>Abrir links msteams:// no Teamsty</span>
-      </label>
-      <p class="hint">Desligado, os links continuam abrindo no app que já cuida deles.</p>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon" data-icon="link"></span>
+          <div class="card-heading">
+            <h2 class="card-title">Links do Teams</h2>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="setting-row">
+            <div class="setting-text">
+              <label for="msteams" class="setting-label">Abrir links msteams:// no Teamsty</label>
+              <p class="setting-desc">Desligado, os links continuam abrindo no app que já cuida deles.</p>
+            </div>
+            <span class="switch-field"><span class="switch-state" aria-hidden="true"></span><input type="checkbox" id="msteams" class="switch" role="switch"></span>
+          </div>
+        </div>
+      </div>
     </section>
+    </div>
   </main>
+  <script src="icons.js"></script>
   <script src="panelHost.js"></script>
   <script src="app.js"></script>
 </body>
