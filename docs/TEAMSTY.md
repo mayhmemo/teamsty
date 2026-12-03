@@ -73,7 +73,7 @@ Nomes do upstream que **ficaram** de propósito estão na `allow` do `teamsty-ho
 
 ## Plugins
 
-Plugins oficiais ficam em `app/teamsty/plugins/<id>/`, vêm com o app e são revisados. O `exemplo` é a referência viva de tudo abaixo.
+Plugins oficiais ficam em `app/teamsty/plugins/<id>/`, vêm com o app e são revisados. Os externos (veja [Plugins externos](#plugins-externos)) só carregam com o modo desenvolvedor. O `exemplo` é a referência viva de tudo abaixo.
 
 ### Formato
 
@@ -158,6 +158,29 @@ Mudança no comportamento do Decor vai no teams-decor; depois do commit lá, `np
 
 Cada perfil tem a sua chave e o seu GUID: a página informa à parte nativa quem está logado (`me`), e o painel só escolhe decoração para o perfil com o Teams aberto.
 
+### Plugins externos
+
+Plugins que não vêm com o app, para quem cria um plugin testar sem recompilar. Ficam em `<userData>/plugins/<id>/` (`~/.config/Teamsty/plugins/` no Linux), e o `id` do `plugin.json` precisa ser igual ao nome da pasta.
+
+- **Modo desenvolvedor:**
+  - Liga na aba **Desenvolvedor** da janela do Teamsty, depois de aceitar um aviso sobre o acesso total à sessão do Teams.
+  - Desligado, a pasta nem é lida.
+  - Ao desligar, todo plugin externo para e sai da lista de ligados. Religar o modo não religa nenhum.
+- **Na lista de plugins:** os externos aparecem com o selo **Não revisado**.
+  - Ligar um externo que tem `native` mostra um segundo aviso, toda vez.
+  - Esse aviso vale no momento de ligar: se o autor acrescentar `native` a um plugin já ligado, "Recarregar plugins" não pergunta de novo.
+- **Começar:** "Abrir pasta de plugins" cria a pasta. Copie `app/teamsty/plugins/exemplo` para lá com outro nome e troque o `id` para o mesmo nome.
+- **Recarregar plugins:**
+  - para as partes nativas e esquece o código carregado da pasta de cada plugin;
+  - lê as pastas de novo e inicia o que está ligado;
+  - as páginas do Teams reiniciam a parte de página, sem recarregar o Teams.
+  - O mesmo botão limpa as marcas "Falhou ao iniciar" e "Falhou na página".
+- **Ignorados:** uma pasta externa com o id de um plugin oficial é ignorada; o oficial vence. A aba Desenvolvedor lista o motivo.
+- **Logs:**
+  - A aba mostra as últimas 200 linhas que as partes nativas escreveram com `ctx.log`, e as falhas dos plugins. Elas ficam só na memória.
+  - O `ctx.log` da página vai para o console das ferramentas de desenvolvedor do Teams.
+- **Modo seguro:** também desliga os externos.
+
 ### Modo seguro
 
 Abrir com `--teamsty-safe-mode`, ou duas aberturas seguidas que não chegam a 20 s, desliga plugins e temas sem perder nada salvo. A janela do Teamsty mostra uma faixa com "Sair do modo seguro". O estado fica em `<userData>/teamsty-startup.json`.
@@ -170,7 +193,7 @@ Em `<userData>/teamsty-plugins/<id>/`:
 - `cache/`;
 - `profiles/<perfil>/storage.json` e `profiles/<perfil>/secrets.json`.
 
-Quais plugins estão ligados e as configurações ficam em `<userData>/teamsty.json`.
+Quais plugins estão ligados, as configurações e o modo desenvolvedor ficam em `<userData>/teamsty.json`. Os plugins externos ficam em `<userData>/plugins/`.
 
 ## Como sincronizar com o upstream
 

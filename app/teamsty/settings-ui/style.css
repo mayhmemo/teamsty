@@ -124,6 +124,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .theme-meta { font-size: 13px; color: var(--muted); }
 .theme-meta.error { color: var(--danger); }
 .badge.missing { color: var(--danger); }
+.badge.unreviewed { background: var(--tongue); color: #fff; }
 .badge {
   display: inline-block;
   font-size: 12px;
@@ -256,3 +257,20 @@ button:disabled { opacity: 0.5; cursor: default; }
 .panel-bar { display: flex; align-items: center; gap: 10px; }
 .panel-title { margin: 0; font-size: 1rem; }
 .panel-frame iframe { display: block; width: 100%; height: min(70vh, 640px); border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+
+/* Developer section */
+.dev-path { margin: 8px 0; font: 13px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace; color: var(--muted); overflow-wrap: anywhere; }
+.dev-ignored { margin: 4px 0 12px; padding-left: 20px; font-size: 13px; }
+.dev-logs {
+  margin: 8px 0 0;
+  min-height: 120px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font: 12px/1.5 ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

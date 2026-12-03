@@ -241,7 +241,12 @@ function pluginRow(plugin) {
   }
   const meta = [plugin.version && `v${plugin.version}`, plugin.authors?.length && `por ${plugin.authors.join(", ")}`].filter(Boolean).join(", ");
   const body = [
-    el("div", { className: "theme-name" }, [plugin.name, el("span", { className: "badge", text: "Oficial" })]),
+    el("div", { className: "theme-name" }, [
+      plugin.name,
+      plugin.official === false
+        ? el("span", { className: "badge unreviewed", text: "Não revisado" })
+        : el("span", { className: "badge", text: "Oficial" }),
+    ]),
     ...(plugin.description ? [el("div", { className: "plugin-desc", text: plugin.description })] : []),
     ...(meta ? [el("div", { className: "theme-meta", text: meta })] : []),
     ...(plugin.error ? [el("div", { className: "plugin-error", text: plugin.error })] : []),
@@ -253,8 +258,8 @@ function pluginRow(plugin) {
         on: { change: async (e) => {
           e.target.disabled = true;
           try {
-            await api.plugins.setEnabled(plugin.id, e.target.checked);
-            if (plugin.requiresReload) needsReload.add(plugin.id);
+            const result = await api.plugins.setEnabled(plugin.id, e.target.checked);
+            if (result?.ok !== false && plugin.requiresReload) needsReload.add(plugin.id);
           } catch {
             setPluginStatus("Não foi possível mudar esse plugin", true);
           }
@@ -331,9 +336,84 @@ async function renderPlugins() {
 }
 
 api.plugins.onChanged(() => {
+  renderDeveloper();
   // Do not rebuild under someone typing in a settings field.
   if (document.activeElement?.matches?.('.plugin-settings input[type="text"]')) return;
   renderPlugins();
+});
+
+// Developer: external plugins (the warnings are native dialogs from the main process).
+const devMode = $("dev-mode");
+
+function setDevStatus(text, isError = false) {
+  $("dev-status").textContent = text;
+  $("dev-status").classList.toggle("error", isError);
+}
+
+async function renderDeveloper() {
+  const dev = await api.developer.get();
+  devMode.checked = dev.enabled;
+  $("dev-tools").hidden = !dev.enabled;
+  $("dev-path").textContent = dev.pluginsDir;
+  $("dev-ignored").hidden = dev.ignored.length === 0;
+  $("dev-ignored-list").replaceChildren(...dev.ignored.map((i) => el("li", { text: `${i.folder}: ${i.reason}` })));
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+function logLine({ time, level, source, text }) {
+  const d = new Date(time);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${level} [${source}] ${text}`;
+}
+
+let logText = "";
+async function renderLogs() {
+  const lines = await api.developer.logs();
+  logText = lines.map(logLine).join("\n");
+  $("dev-logs").textContent = logText || "Nenhum log ainda.";
+}
+
+devMode.addEventListener("change", async () => {
+  const wanted = devMode.checked;
+  devMode.disabled = true;
+  try {
+    const result = await api.developer.setEnabled(wanted);
+    if (result?.ok === false) devMode.checked = !wanted;
+    setDevStatus("");
+  } catch {
+    devMode.checked = !wanted;
+    setDevStatus("Algo deu errado", true);
+  }
+  devMode.disabled = false;
+  renderDeveloper();
+});
+$("dev-open-folder").addEventListener("click", async () => {
+  try {
+    await api.developer.openFolder();
+  } catch {
+    setDevStatus("Não foi possível abrir a pasta", true);
+  }
+});
+$("dev-reload").addEventListener("click", async (e) => {
+  e.target.disabled = true;
+  setDevStatus("Recarregando…");
+  try {
+    await api.developer.reload();
+    setDevStatus("Plugins recarregados.");
+  } catch {
+    setDevStatus("Algo deu errado", true);
+  }
+  e.target.disabled = false;
+  renderLogs();
+});
+$("dev-logs-refresh").addEventListener("click", () => renderLogs());
+$("dev-logs-copy").addEventListener("click", async () => {
+  if (!logText) return;
+  try {
+    await api.plugins.copyText(logText.slice(-100000));
+    setDevStatus("Logs copiados.");
+  } catch {
+    setDevStatus("Não foi possível copiar", true);
+  }
 });
 
 async function renderSafeMode() {
@@ -365,6 +445,8 @@ async function renderAbout() {
 }
 
 renderPlugins();
+renderDeveloper();
+renderLogs();
 renderSafeMode();
 api.general.get().then((g) => { msteams.checked = g.msteams === true; });
 renderThemes();

@@ -23,6 +23,7 @@
     <nav class="tabs" role="tablist" aria-label="Seções">
       <button role="tab" id="tab-plugins" aria-controls="panel-plugins" aria-selected="true">Plugins</button>
       <button role="tab" id="tab-temas" aria-controls="panel-temas" aria-selected="false" tabindex="-1">Temas</button>
+      <button role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false" tabindex="-1">Desenvolvedor</button>
       <button role="tab" id="tab-sobre" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">Sobre</button>
     </nav>
   </header>
@@ -75,6 +76,35 @@
         <textarea id="quickcss" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/* seu CSS aqui */"></textarea>
         <span id="quickcss-state" class="saved" aria-live="polite"></span>
       </div>
+    </section>
+
+    <section id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" hidden>
+      <label class="option">
+        <input type="checkbox" id="dev-mode" class="switch" role="switch">
+        <span>Modo desenvolvedor</span>
+      </label>
+      <p class="hint">Carrega plugins da pasta abaixo. Eles não são revisados.</p>
+
+      <div id="dev-tools" hidden>
+        <p class="dev-path" id="dev-path"></p>
+        <div class="actions">
+          <button id="dev-open-folder">Abrir pasta de plugins</button>
+          <button id="dev-reload" class="primary">Recarregar plugins</button>
+        </div>
+        <div id="dev-ignored" hidden>
+          <h2 class="section-title">Ignorados</h2>
+          <ul id="dev-ignored-list" class="dev-ignored"></ul>
+        </div>
+      </div>
+      <p id="dev-status" class="status" role="status" aria-live="polite"></p>
+
+      <h2 class="section-title">Logs</h2>
+      <p class="hint">O que os plugins escreveram com <code>ctx.log</code> no processo principal, e as falhas deles. Os logs da página ficam nas ferramentas de desenvolvedor do Teams.</p>
+      <div class="actions">
+        <button id="dev-logs-refresh">Atualizar</button>
+        <button id="dev-logs-copy" class="quiet">Copiar</button>
+      </div>
+      <pre id="dev-logs" class="dev-logs" tabindex="0" aria-label="Logs dos plugins"></pre>
     </section>
 
     <section id="panel-sobre" role="tabpanel" aria-labelledby="tab-sobre" hidden>
