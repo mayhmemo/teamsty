@@ -64,12 +64,25 @@ function selectTab(tab) {
   }
   tab.focus();
 }
+// Vertical list: up/down move, left/right too, Home/End jump to the ends.
+const TAB_KEYS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 for (const tab of tabs) {
   tab.addEventListener("click", () => selectTab(tab));
   tab.addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (step) selectTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]);
+    const at = tabs.indexOf(tab);
+    let next = null;
+    if (e.key in TAB_KEYS) next = (at + TAB_KEYS[e.key] + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    selectTab(tabs[next]);
   });
+}
+
+// Static icons in the page (navigation, buttons, message bar).
+for (const slot of document.querySelectorAll("[data-icon]")) {
+  slot.replaceChildren(window.TeamstyIcons.iconSvg(document, slot.dataset.icon));
 }
 
 // Theme list

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
+  <nav class="sidebar" aria-label="Teamsty">
     <div class="brand">
       <svg class="mark" viewBox="64 64 896 896" aria-hidden="true">
         <rect x="64" y="64" width="896" height="896" rx="220" fill="#6b4ce6"/>
@@ -20,24 +20,33 @@
       </svg>
       <span class="wordmark">Teamsty</span>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Seções">
-      <button role="tab" id="tab-plugins" aria-controls="panel-plugins" aria-selected="true">Plugins</button>
-      <button role="tab" id="tab-temas" aria-controls="panel-temas" aria-selected="false" tabindex="-1">Temas</button>
-      <button role="tab" id="tab-dev" aria-controls="panel-dev" aria-selected="false" tabindex="-1">Desenvolvedor</button>
-      <button role="tab" id="tab-sobre" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">Sobre</button>
-    </nav>
-  </header>
-
-  <div id="safe-banner" class="safe-banner" role="alert" hidden>
-    <div>
-      <strong>Modo seguro: plugins e temas estão desligados.</strong>
-      <span id="safe-reason"></span>
+    <div class="tabs" role="tablist" aria-label="Seções" aria-orientation="vertical">
+      <button role="tab" id="tab-plugins" class="nav-item" aria-controls="panel-plugins" aria-selected="true">
+        <span class="nav-icon" data-icon="puzzle"></span><span class="nav-label">Plugins</span>
+      </button>
+      <button role="tab" id="tab-temas" class="nav-item" aria-controls="panel-temas" aria-selected="false" tabindex="-1">
+        <span class="nav-icon" data-icon="paint"></span><span class="nav-label">Temas</span>
+      </button>
+      <button role="tab" id="tab-dev" class="nav-item" aria-controls="panel-dev" aria-selected="false" tabindex="-1">
+        <span class="nav-icon" data-icon="code"></span><span class="nav-label">Desenvolvedor</span>
+      </button>
+      <button role="tab" id="tab-sobre" class="nav-item" aria-controls="panel-sobre" aria-selected="false" tabindex="-1">
+        <span class="nav-icon" data-icon="info"></span><span class="nav-label">Sobre</span>
+      </button>
     </div>
-    <button id="safe-exit" class="primary">Sair do modo seguro</button>
-  </div>
+  </nav>
 
-  <main>
+  <main class="content">
+    <div id="safe-banner" class="safe-banner" role="alert" hidden>
+      <div>
+        <strong>Modo seguro: plugins e temas estão desligados.</strong>
+        <span id="safe-reason"></span>
+      </div>
+      <button id="safe-exit" class="primary">Sair do modo seguro</button>
+    </div>
+
     <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins">
+      <h1 class="page-title">Plugins</h1>
       <p id="plugin-status" class="status" role="status" aria-live="polite"></p>
       <ul id="plugin-list" class="plugin-list" aria-label="Plugins"></ul>
       <div id="plugin-panel" class="plugin-panel" hidden>
@@ -50,6 +59,7 @@
     </section>
 
     <section id="panel-temas" role="tabpanel" aria-labelledby="tab-temas" hidden>
+      <h1 class="page-title">Temas</h1>
       <div class="actions">
         <button id="add-url" class="primary">Adicionar link</button>
         <button id="import-file">Importar arquivo…</button>
@@ -79,6 +89,7 @@
     </section>
 
     <section id="panel-dev" role="tabpanel" aria-labelledby="tab-dev" hidden>
+      <h1 class="page-title">Desenvolvedor</h1>
       <label class="option">
         <input type="checkbox" id="dev-mode" class="switch" role="switch">
         <span>Modo desenvolvedor</span>
@@ -108,6 +119,7 @@
     </section>
 
     <section id="panel-sobre" role="tabpanel" aria-labelledby="tab-sobre" hidden>
+      <h1 class="page-title">Sobre</h1>
       <dl class="about">
         <dt>Versão</dt><dd id="about-version">…</dd>
         <dt>Base</dt><dd id="about-upstream">…</dd>
@@ -122,6 +134,7 @@
       <p class="hint">Desligado, os links continuam abrindo no app que já cuida deles.</p>
     </section>
   </main>
+  <script src="icons.js"></script>
   <script src="panelHost.js"></script>
   <script src="app.js"></script>
 </body>

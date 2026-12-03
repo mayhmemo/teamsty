@@ -70,3 +70,101 @@ describe('teamsty settings ui: ícones', () => {
     assert.equal(clicks, 1);
   });
 });
+
+const fs = require('node:fs');
+const path = require('node:path');
+const UI_DIR = path.join(__dirname, '../../app/teamsty/settings-ui');
+const read = (file) => fs.readFileSync(path.join(UI_DIR, file), 'utf8');
+
+const COLOR_TOKENS = [
+  'colorNeutralBackground1', 'colorNeutralBackground1Hover', 'colorNeutralBackground1Pressed', 'colorNeutralBackground1Selected',
+  'colorNeutralBackground2', 'colorNeutralBackground3', 'colorSubtleBackgroundHover', 'colorSubtleBackgroundPressed',
+  'colorSubtleBackgroundSelected', 'colorNeutralForeground1', 'colorNeutralForeground2', 'colorNeutralForeground3',
+  'colorNeutralForegroundDisabled', 'colorNeutralForegroundOnBrand', 'colorNeutralStroke1', 'colorNeutralStroke1Hover',
+  'colorNeutralStroke2', 'colorNeutralStrokeAccessible', 'colorNeutralBackgroundDisabled', 'colorBrandBackground',
+  'colorBrandBackgroundHover', 'colorBrandBackgroundPressed', 'colorBrandBackground2', 'colorBrandForeground1',
+  'colorBrandForegroundLink', 'colorCompoundBrandStroke', 'colorStrokeFocus2', 'colorStatusDangerForeground1',
+  'colorStatusDangerBackground1', 'colorStatusDangerBorder1', 'colorStatusWarningForeground1', 'colorStatusWarningBackground1',
+  'colorStatusWarningBorder1', 'shadow4',
+];
+const OTHER_TOKENS = [
+  'borderRadiusSmall', 'borderRadiusMedium', 'borderRadiusLarge', 'borderRadiusXLarge', 'borderRadiusCircular',
+  'durationFaster', 'curveEasyEase', 'fontFamilyBase', 'fontFamilyMonospace',
+];
+
+// Body of the block opened at `start` (index of its "{"), braces balanced.
+function blockAt(css, start) {
+  let depth = 0;
+  for (let i = start; i < css.length; i++) {
+    if (css[i] === '{') depth++;
+    else if (css[i] === '}' && --depth === 0) return css.slice(start + 1, i);
+  }
+  return '';
+}
+function block(css, header) {
+  const at = css.indexOf(header);
+  return at < 0 ? null : blockAt(css, css.indexOf('{', at));
+}
+const declares = (body, token) => new RegExp(`--${token}\\s*:`).test(body);
+
+describe('teamsty settings ui: estrutura e estilo', () => {
+  const html = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+
+  it('mantém todos os ids usados pelo app.js', () => {
+    const ids = new Set([...app.matchAll(/(?:\$|getElementById)\("([\w-]+)"\)/g)].map((m) => m[1]));
+    assert.ok(ids.size > 20);
+    for (const id of ids) assert.match(html, new RegExp(`id="${id}"`), id);
+  });
+
+  it('sem estilo inline (CSP)', () => {
+    assert.doesNotMatch(html, /<style[\s>]/);
+    assert.doesNotMatch(html, /\sstyle=/);
+    assert.doesNotMatch(app, /\.style\b/);
+    assert.doesNotMatch(read('icons.js'), /\.style\b/);
+  });
+
+  it('navegação vertical com ícones conhecidos', () => {
+    assert.match(html, /role="tablist"[^>]*aria-orientation="vertical"/);
+    for (const id of ['tab-plugins', 'tab-temas', 'tab-dev', 'tab-sobre']) assert.match(html, new RegExp(`id="${id}"`));
+    const icons = [...html.matchAll(/data-icon="([\w-]+)"/g)].map((m) => m[1]);
+    assert.ok(icons.length >= 4);
+    for (const name of icons) assert.ok(Object.hasOwn(ICONS, name), name);
+    const iconsAt = html.indexOf('src="icons.js"');
+    assert.ok(iconsAt > 0 && iconsAt < html.indexOf('src="app.js"'));
+  });
+
+  it('tokens nos dois temas', () => {
+    const light = block(css, ':root');
+    const dark = block(block(css, '@media (prefers-color-scheme: dark)') ?? '', ':root');
+    assert.ok(light && dark);
+    for (const token of [...COLOR_TOKENS, ...OTHER_TOKENS]) assert.ok(declares(light, token), `claro: ${token}`);
+    for (const token of COLOR_TOKENS) assert.ok(declares(dark, token), `escuro: ${token}`);
+    assert.match(light, /--colorBrandBackground:\s*#5b5fc7;/i);
+    assert.match(dark, /--colorBrandBackground:\s*#4f52b2;/i);
+  });
+
+  it('cores só por token', () => {
+    const rest = css.replace(/:root\s*\{[^}]*\}/g, '');
+    assert.doesNotMatch(rest, /#[0-9a-f]{3,8}\b/i);
+    assert.doesNotMatch(rest, /rgba?\(/);
+  });
+
+  it('identidade antiga removida', () => {
+    for (const old of ['--tongue', '--violet', '#6b4ce6']) assert.ok(!css.includes(old), old);
+  });
+
+  it('foco visível com token', () => {
+    assert.match(css, /:focus-visible[^{]*\{[^}]*var\(--colorStrokeFocus2\)/);
+  });
+
+  it('janela estreita mantém rótulos acessíveis', () => {
+    const narrow = block(css, '@media (max-width: 560px)');
+    assert.ok(narrow);
+    const label = narrow.match(/\.nav-label[^{]*\{([^}]*)\}/);
+    assert.ok(label);
+    assert.doesNotMatch(label[1], /display:\s*none/);
+    assert.match(label[1], /clip/);
+  });
+});
