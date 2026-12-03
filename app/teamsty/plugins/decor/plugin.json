@@ -1,0 +1,14 @@
+{
+  "id": "decor",
+  "name": "Decor",
+  "description": "Decorações em volta da foto de perfil, vistas por quem também usa o Decor ou a extensão Teams Decor.",
+  "version": "0.2.5",
+  "authors": ["Teamsty"],
+  "apiVersion": 1,
+  "page": "page.js",
+  "native": "native.js",
+  "styles": ["style.css"],
+  "assets": ["decorations"],
+  "frames": "main",
+  "panel": "popup.html"
+}

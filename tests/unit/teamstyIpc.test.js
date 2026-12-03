@@ -146,6 +146,9 @@ describe('teamsty plugin ipc', () => {
   let manager;
   let relaunched;
   let reloaded;
+  let saved;
+  let copied;
+  let saveAnswer;
   const ipcMain = { handle: (ch, fn) => handlers.set(ch, fn) };
   const invoke = (ch, ...args) => handlers.get(ch)({ sender: {} }, ...args);
 
@@ -155,9 +158,18 @@ describe('teamsty plugin ipc', () => {
     sent = [];
     relaunched = [];
     reloaded = 0;
+    saved = [];
+    copied = [];
+    saveAnswer = { canceled: false, filePath: '/tmp/x/chave.json' };
     const events = new EventEmitter();
     manager = {
-      list: () => [{ id: 'alfa' }],
+      list: () => [{ id: 'alfa', hasPanel: false }, { id: 'decor', hasPanel: true }],
+      call: async (id, method, args, opts) => {
+        calls.push(['call', id, method, args, opts]);
+        if (method === 'aviso') throw Object.assign(new Error('Senha incorreta.'), { code: 'user' });
+        if (method === 'quebra') throw Object.assign(new Error('/caminho'), { code: 'plugin-error' });
+        return 42;
+      },
       setEnabled: async (...a) => { calls.push(['setEnabled', ...a]); },
       setSetting: (id, key, value) => {
         calls.push(['setSetting', id, key, value]);
@@ -170,7 +182,11 @@ describe('teamsty plugin ipc', () => {
     registerPluginIpc({
       ipcMain,
       manager,
-      pages: { all: () => [page, page] },
+      pages: { all: () => [page, page], liveProfiles: () => [{ key: 'default', profileId: null }, { key: 'p1', profileId: 'p1' }, { key: 'p2', profileId: 'p2' }] },
+      profiles: { list: () => [{ id: 'p1', name: 'Trabalho' }] },
+      dialog: { showSaveDialog: async (_win, opts) => { saved.push(['dialog', opts.defaultPath]); return saveAnswer; } },
+      clipboard: { writeText: (t) => copied.push(t) },
+      writeFile: async (file, text) => saved.push(['write', file, text]),
       safeMode: { active: true, reason: 'flag', exitArgs: () => ['--x'], markHealthy: () => calls.push(['healthy']) },
       app: { relaunch: (o) => relaunched.push(o), exit: (c) => relaunched.push(['exit', c]) },
       general: { get: () => ({ msteams: false }), setMsteams: (on) => calls.push(['msteams', on]) },
@@ -180,7 +196,8 @@ describe('teamsty plugin ipc', () => {
 
   it('registra os canais novos', () => {
     const expected = ['teamsty:plugins:list', 'teamsty:plugins:set-enabled', 'teamsty:plugins:set-setting', 'teamsty:plugins:reload-teams',
-      'teamsty:general:get', 'teamsty:general:set-msteams', 'teamsty:safe-mode:get', 'teamsty:safe-mode:exit'];
+      'teamsty:general:get', 'teamsty:general:set-msteams', 'teamsty:safe-mode:get', 'teamsty:safe-mode:exit',
+      'teamsty:plugins:panel-profiles', 'teamsty:plugins:panel-call', 'teamsty:plugins:save-file', 'teamsty:plugins:copy-text'];
     assert.deepStrictEqual([...handlers.keys()].sort(), [...expected].sort());
     assert.deepStrictEqual([...PLUGIN_CHANNELS].sort(), [...expected].sort());
   });
@@ -202,6 +219,42 @@ describe('teamsty plugin ipc', () => {
     await invoke('teamsty:general:set-msteams', true);
     assert.deepStrictEqual(calls, [['msteams', true]]);
     assert.deepStrictEqual(await invoke('teamsty:general:get'), { msteams: false });
+  });
+
+  it('panel-profiles nomeia pelos perfis do upstream e chama a raiz de Conta principal', async () => {
+    assert.deepStrictEqual(await invoke('teamsty:plugins:panel-profiles', 'decor'), [
+      { key: 'default', name: 'Conta principal' },
+      { key: 'p1', name: 'Trabalho' },
+      { key: 'p2', name: 'Conta principal' },
+    ]);
+  });
+
+  it('panel-call usa source panel e o perfil pedido', async () => {
+    assert.deepStrictEqual(await invoke('teamsty:plugins:panel-call', 'decor', 'p1', 'keyInfo', [{}]), { ok: true, value: 42 });
+    assert.deepStrictEqual(calls, [['call', 'decor', 'keyInfo', [{}], { profileKey: 'p1', source: 'panel' }]]);
+    assert.deepStrictEqual(await invoke('teamsty:plugins:panel-call', 'decor', 'p1', 'aviso', []), { ok: false, code: 'user', message: 'Senha incorreta.' });
+    assert.deepStrictEqual(await invoke('teamsty:plugins:panel-call', 'decor', 'p1', 'quebra', []), { ok: false, code: 'plugin-error' });
+  });
+
+  it('panel-call recusa plugin sem painel e perfil desconhecido', async () => {
+    assert.deepStrictEqual(await invoke('teamsty:plugins:panel-call', 'alfa', 'default', 'x', []), { ok: false, code: 'invalid' });
+    assert.deepStrictEqual(await invoke('teamsty:plugins:panel-call', 'decor', 'p9', 'x', []), { ok: false, code: 'invalid' });
+    await assert.rejects(async () => invoke('teamsty:plugins:panel-call', 'decor', 'p1', 'x', 'nao-lista'), TypeError);
+    assert.deepStrictEqual(calls, []);
+  });
+
+  it('save-file pergunta onde salvar e grava; cancelar não grava', async () => {
+    assert.deepStrictEqual(await invoke('teamsty:plugins:save-file', '../../chave.json', '{}'), { ok: true, saved: true });
+    assert.deepStrictEqual(saved, [['dialog', 'chave.json'], ['write', '/tmp/x/chave.json', '{}']]);
+    saveAnswer = { canceled: true };
+    assert.deepStrictEqual(await invoke('teamsty:plugins:save-file', 'chave.json', '{}'), { ok: true, saved: false });
+    assert.equal(saved.length, 3);
+  });
+
+  it('copy-text copia e recusa texto enorme', async () => {
+    await invoke('teamsty:plugins:copy-text', 'abc');
+    assert.deepStrictEqual(copied, ['abc']);
+    await assert.rejects(async () => invoke('teamsty:plugins:copy-text', 'x'.repeat(100_001)), TypeError);
   });
 
   it('reload-teams recarrega cada página', async () => {

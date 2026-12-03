@@ -29,6 +29,10 @@ contextBridge.exposeInMainWorld("teamsty", {
     setEnabled: invoke("teamsty:plugins:set-enabled"),
     setSetting: invoke("teamsty:plugins:set-setting"),
     reloadTeams: invoke("teamsty:plugins:reload-teams"),
+    panelProfiles: invoke("teamsty:plugins:panel-profiles"),
+    panelCall: invoke("teamsty:plugins:panel-call"),
+    saveFile: invoke("teamsty:plugins:save-file"),
+    copyText: invoke("teamsty:plugins:copy-text"),
     onChanged(fn) {
       const listener = () => fn();
       ipcRenderer.on("teamsty:plugins:changed", listener);

@@ -2,7 +2,27 @@
 // from its own page. Closing the Teams window closes it too.
 const path = require("node:path");
 
+const { SCHEME } = require("./pluginScheme");
+
 const UI_DIR = path.join(__dirname, "..", "settings-ui");
+
+// Plugin panels are iframes that may only show teamsty-plugin:// pages (the
+// scheme handler decides which files exist).
+function isPluginPanel(url) {
+  try {
+    return new URL(url).protocol === `${SCHEME}:`;
+  } catch {
+    return false;
+  }
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
 
 function isHttps(url) {
   try {
@@ -50,6 +70,14 @@ function createWindowManager({ BrowserWindow, shell }) {
     current.webContents.on("will-navigate", (event, url) => {
       event.preventDefault();
       openExternal(url);
+    });
+    current.webContents.on("will-frame-navigate", (details) => {
+      if (details.isMainFrame) return;
+      // A panel may move between its own pages, never to another plugin's
+      // (the window's relay stays bound to the plugin that was opened).
+      const from = details.frame?.url;
+      const sameOrNew = !isPluginPanel(from) || hostOf(from) === hostOf(details.url);
+      if (!isPluginPanel(details.url) || !sameOrNew) details.preventDefault();
     });
 
     const closeWithParent = () => {

@@ -86,6 +86,7 @@ describe('teamsty page ipc', () => {
       call: async (...args) => {
         calls.push(['call', ...args]);
         if (args[1] === 'bad') throw Object.assign(new Error('x'), { code: 'not-available' });
+        if (args[1] === 'aviso') throw Object.assign(new Error('Abra o Teams.'), { code: 'user' });
         return 42;
       },
       reportPageError: (id) => calls.push(['error', id]),
@@ -127,6 +128,10 @@ describe('teamsty page ipc', () => {
     assert.deepEqual(calls, [['call', 'alfa', 'm', [1, 2], { profileKey: 'work-1' }]]);
   });
 
+  it('code user chega à página com a mensagem', async () => {
+    assert.deepEqual(await handlers.get('teamsty:page:call')({ sender: fakeWc() }, 'alfa', 'aviso', []), { ok: false, code: 'user', message: 'Abra o Teams.' });
+  });
+
   it('call com erro de código vira { ok:false, code }', async () => {
     assert.deepEqual(await handlers.get('teamsty:page:call')({ sender: fakeWc() }, 'alfa', 'bad', []), { ok: false, code: 'not-available' });
   });
@@ -165,5 +170,23 @@ describe('teamsty profile hook', () => {
     const source = require('node:fs').readFileSync(require.resolve('../../app/mainAppWindow/profileViewManager.js'), 'utf8');
     const body = source.slice(source.indexOf('#trackDescendant(webContents, owner, details) {'));
     assert.match(body.slice(0, 1200), /teamstyProfileDescendant\(webContents, owner\.profileId\)/);
+  });
+
+  it('liveProfiles lista uma vez por perfil e esquece páginas destruídas', () => {
+    const { createPageRegistry } = require('../../app/teamsty/main/pages');
+    const reg = createPageRegistry();
+    const [raiz, a1, a2, b] = [fakeWc(), fakeWc(), fakeWc(), fakeWc()];
+    reg.rememberProfile(a1.id, 'perfil-a');
+    reg.rememberProfile(a2.id, 'perfil-a');
+    reg.rememberProfile(b.id, 'perfil-b');
+    for (const wc of [raiz, a1, a2, b]) reg.add(wc);
+    assert.deepEqual(reg.liveProfiles(), [
+      { key: 'default', profileId: null },
+      { key: 'perfil-a', profileId: 'perfil-a' },
+      { key: 'perfil-b', profileId: 'perfil-b' },
+    ]);
+    b.destroyed = true;
+    b.emit('destroyed');
+    assert.deepEqual(reg.liveProfiles().map((p) => p.key), ['default', 'perfil-a']);
   });
 });

@@ -1,0 +1,29 @@
+{
+  "repo": "teams-decor",
+  "commit": "43d9098f9bbe87b1025cba2b89e63e4075e1843a",
+  "version": "0.2.5",
+  "files": {
+    "decorations/aro-dourado.svg": "0cecd3b9e665e4a4d255dca6420ce3a3c0ca747db68ee42cd7779f54b2a2f1d3",
+    "decorations/aro-roxo.svg": "ea573a1c67301cdbe328c7426d0a70114de39c9e639fc2e545103e40951766d1",
+    "decorations/catalog.json": "3bc98de17271a96358170f28f22e66a6bb0f543ca510b20523a0adb39670dbc7",
+    "decorations/estrelas.svg": "92ae7b09533ff822849bb60fbd37d03a44cf253642597b76cd1bbdc1bc141672",
+    "decorations/folhas.svg": "fc25adbfd1c22cd972410f8a5164ef1d3784fe1c2937a9ed669d03cc291ecb71",
+    "decorations/pulso-roxo.webp": "865d99308b4dc505c2d6029d675accdd91ad3040f9271659a26161cde5a15d4e",
+    "lib/backup.js": "73f3525c77f0a56c2dafe591bec026c546783d427c57aa96f30a221ea70c257d",
+    "lib/catalog-cache.js": "de019841c34c859b841414b8db14be44400c3fe23d295efb5e26121380f8d5d9",
+    "lib/ids.js": "556e67bc96ccf502bb1f96b6250b37c6e24a7faa38093e1a7c20ae5d9ee481e6",
+    "lib/image-cache.js": "d86e483c48cd17cb078747277b3ad4357bc134ca987c14a95cc7518650f553cb",
+    "lib/image-memo.js": "1a9f1d5cd57165e199b00aee0b88e16851884fa1896674e952a8fa7583188d33",
+    "lib/images.js": "92d10e721153851756b937308145c5306297bb8cc91f935e7ae9acefa23faab4",
+    "lib/page-core.js": "af5cff8e2d0425714baa3d8f9723bf1dcbc2f5aa4786d6efd1b0d7c7e7c3e11f",
+    "lib/popup-list.js": "a4eec96b5dc138ba92db38591f00f396c9319543fef4df35b758465ddbd81806",
+    "lib/server.js": "7cb26c41a106cb936a3c35130a3313a9c52814f5f871a7d6b84664c60dc69465",
+    "lib/service.js": "555c7b6b98b5379c5da90de3b51765df6bdc62974b1082080a1e87410ace00b7",
+    "lib/signing.js": "a430e897aa5ac7271d8d570a52c795a0ae97acf46fc27fd490bb4c5ecab2a063",
+    "options.html": "b27cf20f9e8964b2a082937178d06d8ca81b89a8cc7e7f06cbe02a80db44936e",
+    "options.js": "4fd440059ebb0ad19b24d2920f82f221cd0198327388c3165840ea7ef0631ebf",
+    "popup.html": "07afcbf123abf935daac8c7ee036370d3547b763693f8cbf9f514ca061b7dafc",
+    "popup.js": "dd4da14278c9f162d00392f20c90d6997c8a3e95742a4edd5be06c8ded305cc1",
+    "style.css": "322f871b79ccd89bdb12073f71c36ff3394c2d1843577d06bcac959d1b068502"
+  }
+}

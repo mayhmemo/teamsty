@@ -1,0 +1,7 @@
+[
+  { "id": "aro-roxo", "name": "Aro roxo", "file": "aro-roxo.svg" },
+  { "id": "aro-dourado", "name": "Aro dourado", "file": "aro-dourado.svg" },
+  { "id": "estrelas", "name": "Estrelas", "file": "estrelas.svg" },
+  { "id": "folhas", "name": "Folhas", "file": "folhas.svg" },
+  { "id": "pulso-roxo", "name": "Pulso roxo", "file": "pulso-roxo.webp" }
+]

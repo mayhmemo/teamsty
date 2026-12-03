@@ -236,6 +236,11 @@ if (isMac) {
   requestMediaAccess();
 }
 
+// TEAMSTY-HOOK: plugin-scheme
+// Plugin panels load from teamsty-plugin://, which must be registered before ready.
+require("./teamsty/main/hooks").teamstyRegisterSchemes(require("electron").protocol);
+// TEAMSTY-HOOK-END
+
 // TEAMSTY-HOOK: protocols
 // Teamsty does not take msteams:// links over by default (spec 5.2).
 require("./teamsty/main/protocols").registerDefaultProtocolClients(app, PROTOCOL_SCHEMES, process.execPath);
@@ -793,7 +798,7 @@ async function handleAppReady() {
     await mainAppWindow.onAppReady(appConfig, customBackground, screenSharingService, profilesManager);
 
     // TEAMSTY-HOOK: main-init
-    require("./teamsty/main/hooks").teamstyMainInit({ app, ipcMain, config });
+    require("./teamsty/main/hooks").teamstyMainInit({ app, ipcMain, config, profiles: profilesManager });
     // TEAMSTY-HOOK-END
 
     // Flatpak only: record the background permission with the desktop portal

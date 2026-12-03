@@ -5,6 +5,7 @@
 const EventEmitter = require("node:events");
 const fs = require("node:fs");
 const path = require("node:path");
+const { panelUrl } = require("../pluginScheme");
 const { readManifest, settingsDefaults, isValidSetting } = require("./manifest");
 const { createJsonStorage, createSecrets, pluginPaths } = require("./storage");
 const { createNativeContext } = require("./nativeContext");
@@ -175,6 +176,8 @@ function createPluginManager({
             requiresReload: m?.requiresReload ?? false,
             hasPage: Boolean(m?.page),
             hasNative: Boolean(m?.native),
+            hasPanel: Boolean(m?.panel),
+            panelUrl: m?.panel ? panelUrl(id, m.dir, m.panel) : null,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
@@ -203,13 +206,20 @@ function createPluginManager({
 
     pagePlugins,
 
-    async call(id, method, args, { profileKey }) {
+    // Folder the teamsty-plugin:// scheme may serve for this plugin's panel.
+    panelDir(id) {
+      const manifest = manifestOf(id);
+      return manifest?.panel && isEnabled(id) && !safeMode ? manifest.dir : null;
+    },
+
+    // `source` is "page" (a Teams page) or "panel" (the plugin's panel in the Teamsty window).
+    async call(id, method, args, { profileKey, source = "page" }) {
       const entry = isEnabled(id) ? running.get(id) : null;
       const fn = entry?.native.exposed.get(method);
       if (!fn) throw fail("not-available", "Plugin method not available");
       const paths = pluginPaths(dataDir, id).profile(profileKey);
       const call = {
-        caller: { profileId: profileKey },
+        caller: { profileId: profileKey, source },
         profileStorage: createJsonStorage(paths.storage),
         profileSecrets: createSecrets(paths.secrets, safeStorage),
       };
@@ -217,6 +227,8 @@ function createPluginManager({
         return await fn(call, ...(Array.isArray(args) ? args : []));
       } catch (err) {
         logFailure(id, `method ${method}`, err);
+        // The only errors whose text reaches the user: the plugin wrote it for them.
+        if (err?.code === "user" && typeof err.message === "string") throw fail("user", err.message);
         throw fail("plugin-error", "Plugin method failed");
       }
     },

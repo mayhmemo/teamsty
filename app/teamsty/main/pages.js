@@ -35,6 +35,15 @@ function createPageRegistry() {
       for (const wc of alive()) if (keyOf(wc) === key) wc.send(channel, payload);
     },
     profileKeyOf: keyOf,
+    // One entry per profile that has a live Teams page (profileId null = root window).
+    liveProfiles() {
+      const seen = new Map();
+      for (const wc of alive()) {
+        const key = keyOf(wc);
+        if (!seen.has(key)) seen.set(key, { key, profileId: profiles.get(wc.id) ?? null });
+      }
+      return [...seen.values()];
+    },
     all: alive,
     size: () => live.size,
   };
