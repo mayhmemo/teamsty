@@ -26,9 +26,10 @@ describe('teamsty plugin manager', () => {
   let sent;
   let log;
   let pages;
+  let externalDir;
 
-  const plugin = (id, manifest = {}, files = {}) => {
-    const dir = path.join(pluginsDir, id);
+  const plugin = (id, manifest = {}, files = {}, base = pluginsDir) => {
+    const dir = path.join(base, id);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'plugin.json'), JSON.stringify({ id, name: id.toUpperCase(), version: '1.0.0', apiVersion: 1, ...manifest }));
     for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
@@ -41,6 +42,7 @@ describe('teamsty plugin manager', () => {
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'teamsty-mgr-'));
     pluginsDir = path.join(root, 'plugins');
+    externalDir = path.join(root, 'external');
     dataDir = path.join(root, 'data');
     fs.mkdirSync(pluginsDir);
     store = memoryStore();
@@ -306,5 +308,173 @@ describe('teamsty plugin manager', () => {
     const mgr = make({ logs });
     await mgr.setEnabled('alfa', true);
     assert.deepEqual(logs.list().map(({ level, source, text }) => ({ level, source, text })), [{ level: 'warn', source: 'alfa', text: 'oi' }]);
+  });
+  describe('plugins externos', () => {
+    const { createLogBuffer } = require('../../app/teamsty/main/logBuffer');
+    const external = (id, manifest = {}, files = {}) => plugin(id, manifest, files, externalDir);
+    const tracked = (tag) => nativeSource(`{ start() { globalThis.__teamstyTestLog.push('${tag}'); }, stop() { globalThis.__teamstyTestLog.push('stop'); } }`);
+    const makeExt = (opts = {}) => make({ externalDir, ...opts });
+
+    beforeEach(() => fs.mkdirSync(externalDir));
+
+    it('externo não aparece com modo desligado', async () => {
+      external('ext', { native: 'native.js' }, { 'native.js': tracked('start') });
+      const mgr = makeExt();
+      assert.equal(mgr.isDeveloperMode(), false);
+      assert.equal(mgr.list().some((p) => p.id === 'ext'), false);
+      await assert.rejects(mgr.setEnabled('ext', true), { code: 'invalid' });
+      assert.deepEqual(log, []);
+    });
+
+    it('ligar o modo lista o externo desligado e com selo', async () => {
+      external('ext');
+      plugin('alfa');
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      assert.equal(mgr.isDeveloperMode(), true);
+      assert.deepEqual(store.data.developer, { enabled: true });
+      const ext = mgr.list().find((p) => p.id === 'ext');
+      assert.deepEqual([ext.source, ext.official, ext.enabled], ['external', false, false]);
+      const alfa = mgr.list().find((p) => p.id === 'alfa');
+      assert.deepEqual([alfa.source, alfa.official], ['official', true]);
+    });
+
+    it('externo só inicia depois de ligado', async () => {
+      external('ext', { native: 'native.js' }, { 'native.js': tracked('start') });
+      const mgr = makeExt();
+      await mgr.startAll();
+      await mgr.setDeveloperMode(true);
+      assert.deepEqual(log, []);
+      await mgr.setEnabled('ext', true);
+      assert.deepEqual(log, ['start']);
+      assert.equal(mgr.isExternal('ext'), true);
+      assert.equal(mgr.hasNative('ext'), true);
+    });
+
+    it('desligar o modo para e tira da lista de ligados', async () => {
+      external('ext', { native: 'native.js', page: 'page.js' }, { 'native.js': tracked('start'), 'page.js': '' });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('ext', true);
+      await mgr.setDeveloperMode(false);
+      assert.deepEqual(log, ['start', 'stop']);
+      assert.deepEqual(store.data.plugins.enabled, []);
+      assert.deepEqual(mgr.pagePlugins(), []);
+      assert.deepEqual(sent.at(-1)[2], []);
+      assert.equal(mgr.list().some((p) => p.id === 'ext'), false);
+    });
+
+    it('religar o modo não religa o externo', async () => {
+      external('ext', { native: 'native.js' }, { 'native.js': tracked('start') });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('ext', true);
+      await mgr.setDeveloperMode(false);
+      await mgr.setDeveloperMode(true);
+      assert.equal(mgr.list().find((p) => p.id === 'ext').enabled, false);
+      assert.deepEqual(log, ['start', 'stop']);
+    });
+
+    it('oficial continua ligado ao desligar o modo', async () => {
+      plugin('alfa', { native: 'native.js' }, { 'native.js': tracked('alfa') });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('alfa', true);
+      await mgr.setDeveloperMode(false);
+      assert.deepEqual(log, ['alfa']);
+      assert.deepEqual(store.data.plugins.enabled, ['alfa']);
+    });
+
+    it('reload pega código novo do nativo', async () => {
+      external('ext', { native: 'native.js' }, { 'native.js': tracked('start') });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('ext', true);
+      fs.writeFileSync(path.join(externalDir, 'ext', 'native.js'), tracked('start2'));
+      await mgr.reload();
+      assert.deepEqual(log, ['start', 'stop', 'start2']);
+    });
+
+    it('reload chama clearRequire com a pasta de cada plugin', async () => {
+      external('ext');
+      const cleared = [];
+      const mgr = makeExt({ clearRequire: (dir) => cleared.push(dir) });
+      await mgr.setDeveloperMode(true);
+      await mgr.reload();
+      assert.ok(cleared.includes(fs.realpathSync(path.join(externalDir, 'ext'))));
+    });
+
+    it('reload sobe a revision e acha plugin novo', async () => {
+      external('ext', { page: 'page.js' }, { 'page.js': '' });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('ext', true);
+      assert.equal(mgr.pagePlugins()[0].revision, 0);
+      external('novo');
+      await mgr.reload();
+      assert.equal(mgr.pagePlugins()[0].revision, 1);
+      assert.equal(mgr.list().some((p) => p.id === 'novo'), true);
+      assert.equal(sent.at(-1)[1], 'teamsty:page:plugins');
+    });
+
+    it('reload limpa o erro de página', async () => {
+      external('ext', { page: 'page.js' }, { 'page.js': '' });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('ext', true);
+      mgr.reportPageError('ext');
+      assert.equal(mgr.list().find((p) => p.id === 'ext').error, 'Falhou na página');
+      await mgr.reload();
+      assert.equal(mgr.list().find((p) => p.id === 'ext').error, null);
+    });
+
+    it('externo que lança no start é marcado e vai para os logs', async (t) => {
+      t.mock.method(console, 'error', () => {});
+      const logs = createLogBuffer();
+      external('ext', { native: 'native.js' }, { 'native.js': nativeSource(`{ start() { throw new TypeError('x'); } }`) });
+      const mgr = makeExt({ logs });
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('ext', true);
+      assert.equal(mgr.list().find((p) => p.id === 'ext').error, 'Falhou ao iniciar');
+      assert.deepEqual(logs.list().map(({ level, source, text }) => ({ level, source, text })),
+        [{ level: 'error', source: 'ext', text: 'Falhou ao iniciar (TypeError)' }]);
+    });
+
+    it('erro de página vai para os logs', async () => {
+      const logs = createLogBuffer();
+      plugin('alfa', { page: 'page.js' }, { 'page.js': '' });
+      const mgr = makeExt({ logs });
+      await mgr.setEnabled('alfa', true);
+      mgr.reportPageError('alfa');
+      assert.equal(logs.list()[0].text, 'Falhou na página');
+    });
+
+    it('ignored vem da descoberta só com modo ligado', async () => {
+      plugin('alfa');
+      external('alfa');
+      const mgr = makeExt();
+      assert.deepEqual(mgr.ignored(), []);
+      await mgr.setDeveloperMode(true);
+      assert.deepEqual(mgr.ignored(), [{ folder: 'alfa', reason: 'Já existe um plugin oficial com esse id' }]);
+    });
+
+    it('modo ligado no store descobre externos já no início', async () => {
+      external('ext', { native: 'native.js' }, { 'native.js': tracked('start') });
+      store.set('developer', { enabled: true });
+      store.set('plugins', { enabled: ['ext'], settings: {} });
+      const mgr = makeExt();
+      await mgr.startAll();
+      assert.deepEqual(log, ['start']);
+    });
+
+    it('safe mode não inicia externo ligado', async () => {
+      external('ext', { native: 'native.js', page: 'page.js' }, { 'native.js': tracked('start'), 'page.js': '' });
+      store.set('developer', { enabled: true });
+      store.set('plugins', { enabled: ['ext'], settings: {} });
+      const mgr = makeExt({ safeMode: true });
+      await mgr.startAll();
+      assert.deepEqual(log, []);
+      assert.deepEqual(mgr.pagePlugins(), []);
+    });
   });
 });
