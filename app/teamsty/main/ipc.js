@@ -100,6 +100,7 @@ const PLUGIN_CHANNELS = [
   "teamsty:plugins:reload-teams",
   "teamsty:general:get",
   "teamsty:general:set-msteams",
+  "teamsty:general:set-splash",
   "teamsty:safe-mode:get",
   "teamsty:safe-mode:exit",
   "teamsty:plugins:panel-profiles",
@@ -130,7 +131,7 @@ const MAX_COPY = 100_000;
 const MAX_SAVE = 1_000_000;
 
 // Plugins tab, plugin panels, general options and safe mode. `general` is
-// { get() -> { msteams }, setMsteams(on) }; `profiles` is upstream's
+// { get() -> { msteams, splash }, setMsteams(on), setSplash(on) }; `profiles` is upstream's
 // ProfilesManager (only list() is used, for names). `confirm({ title, message,
 // detail })` resolves true when the user accepts a warning.
 function registerPluginIpc({
@@ -188,6 +189,10 @@ function registerPluginIpc({
     "teamsty:general:set-msteams": (on) => {
       expect(typeof on === "boolean", "on");
       general.setMsteams(on);
+    },
+    "teamsty:general:set-splash": (on) => {
+      expect(typeof on === "boolean", "on");
+      general.setSplash(on);
     },
     "teamsty:plugins:panel-profiles": (id) => {
       expect(isString(id), "id");

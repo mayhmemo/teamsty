@@ -248,6 +248,19 @@ describe('teamsty page init', () => {
     assert.deepEqual(applied, [1]);
   });
 
+  for (const [splash, expected] of [[true, 1], [false, 0], [undefined, 1]]) {
+    it(`coelho da abertura com hello.splash = ${splash}`, async () => {
+      const modPath = require.resolve('../../app/teamsty/page');
+      delete require.cache[modPath];
+      const page = require(modPath);
+      const dom = createDocument();
+      dom.document.body.appendChild(dom.el('div', { class: 'logo-wrapper' }, [dom.el('div', { class: 'logo-container' })]));
+      const ipc = { invoke: async () => ({ safeMode: true, plugins: [], splash }), send: () => {}, on: () => {} };
+      await page.init({}, { ipc, document: dom.document, MutationObserver: dom.MutationObserver, hostname: 'teams.microsoft.com' });
+      assert.equal(dom.document.querySelectorAll('svg.teamsty-splash').length, expected);
+    });
+  }
+
   it('todo arquivo da página é strict', () => {
     const dir = path.join(__dirname, '..', '..', 'app', 'teamsty', 'page');
     for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {
