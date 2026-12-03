@@ -9,6 +9,8 @@ export default [
       ".claude/", "dist/", "docs-site/build/", "docs-site/.docusaurus/",
       "test-results/", "playwright-report/",
       "parts/", ".flatpak-builder/", "flatpak-build/", "snap/.snapcraft/",
+      // Copied from teams-decor by scripts/sync-decor-lib.mjs (linted there).
+      "app/teamsty/plugins/decor/lib/", "app/teamsty/plugins/decor/popup.js", "app/teamsty/plugins/decor/options.js",
     ],
   },
   { files: ["**/*.js"], languageOptions: { sourceType: "commonjs" } },

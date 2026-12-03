@@ -1,0 +1,17 @@
+.teams-decor-host {
+  position: relative;
+}
+
+/* Decoração 20% maior que o avatar, centralizada e sem capturar cliques. */
+.teams-decor-overlay {
+  position: absolute !important;
+  top: -10% !important;
+  left: -10% !important;
+  width: 120% !important;
+  height: 120% !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  pointer-events: none !important;
+  z-index: 1;
+}

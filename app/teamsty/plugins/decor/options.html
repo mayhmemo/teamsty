@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Teams Decor: chave</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f5f5;
+        --card: #fff;
+        --fg: #1f1f1f;
+        --muted: #616161;
+        --border: #d1d1d1;
+        --accent: #5b5fc7;
+        --on-accent: #fff;
+        --error: #c4314b;
+        --ok: #237b4b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141414;
+          --card: #1f1f1f;
+          --fg: #f0f0f0;
+          --muted: #adadad;
+          --border: #3d3d3d;
+          --accent: #9ea2ff;
+          --on-accent: #141414;
+          --error: #f1707b;
+          --ok: #54b054;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 32px 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.5 system-ui, sans-serif;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 16px;
+      }
+      label {
+        display: block;
+        margin: 8px 0 4px;
+        font-weight: 500;
+      }
+      details summary {
+        cursor: pointer;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .buttons {
+        display: flex;
+        gap: 8px;
+      }
+      button.secondary {
+        background: none;
+        color: var(--fg);
+        border: 1px solid var(--border);
+      }
+      input[type='url'],
+      input[type='password'],
+      input[type='file'] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--bg);
+        color: inherit;
+        font: inherit;
+      }
+      .check {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        font-weight: 400;
+      }
+      button {
+        margin-top: 12px;
+        padding: 6px 16px;
+        border: 0;
+        border-radius: 4px;
+        background: var(--accent);
+        color: var(--on-accent);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      code {
+        font-size: 15px;
+        letter-spacing: 0.05em;
+      }
+      code.code {
+        display: block;
+        font-size: 13px;
+        word-spacing: 0.4em;
+        overflow-wrap: anywhere;
+      }
+      .buttons {
+        display: flex;
+        gap: 8px;
+      }
+      .status {
+        min-height: 1.5em;
+        margin: 8px 0 0;
+      }
+      .status.error {
+        color: var(--error);
+      }
+      .status.ok {
+        color: var(--ok);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Teams Decor: chave</h1>
+
+      <section>
+        <h2>Chave deste navegador</h2>
+        <p>
+          Sua decoração está presa a esta chave. Para usar outro navegador, exporte a chave aqui e importe lá.
+          Dois navegadores com a mesma chave mostram a mesma impressão digital.
+        </p>
+        <div>Impressão digital: <code id="fingerprint">…</code></div>
+      </section>
+
+      <section>
+        <h2>Código do usuário</h2>
+        <p>
+          Identifica seu usuário do Teams no servidor, sem revelar quem você é. Se aparecer "registrado com
+          outra chave" e você não tiver o backup, mande este código ao admin para ele liberar seu usuário.
+        </p>
+        <code id="user-code" class="code">…</code>
+        <div class="buttons">
+          <button type="button" id="copy-code" hidden>Copiar código</button>
+        </div>
+        <div class="status" id="code-status" role="status"></div>
+      </section>
+
+      <section>
+        <h2>Exportar</h2>
+        <p>
+          Gera um arquivo cifrado com a sua senha. Sem a senha, o arquivo não serve para nada. Se você esquecer a
+          senha, não há como recuperar.
+        </p>
+        <form id="export-form">
+          <label for="export-pass">Senha (mínimo de 8 caracteres)</label>
+          <input id="export-pass" type="password" minlength="8" autocomplete="new-password" required />
+          <label for="export-pass2">Repita a senha</label>
+          <input id="export-pass2" type="password" minlength="8" autocomplete="new-password" required />
+          <button type="submit">Exportar chave</button>
+          <div class="status" id="export-status" role="status"></div>
+        </form>
+      </section>
+
+      <section>
+        <h2>Importar</h2>
+        <p>Use o arquivo exportado em outro navegador.</p>
+        <form id="import-form">
+          <label for="import-file">Arquivo de backup</label>
+          <input id="import-file" type="file" accept=".json,application/json" required />
+          <label for="import-pass">Senha</label>
+          <input id="import-pass" type="password" autocomplete="current-password" required />
+          <label class="check" id="replace-row" hidden>
+            <input id="replace-ok" type="checkbox" />
+            Entendo que a chave atual deste navegador será substituída. Se ela tiver uma decoração registrada que
+            não esteja em outro backup, perco o controle dela.
+          </label>
+          <button type="submit">Importar chave</button>
+          <div class="status" id="import-status" role="status"></div>
+        </form>
+      </section>
+
+      <details id="advanced">
+        <summary>Avançado: servidor</summary>
+        <section>
+          <p>
+            Endereço da API que guarda as decorações. Quem te passou a extensão deve te passar este endereço também.
+            Todo mundo que deve ver as decorações uns dos outros precisa usar o mesmo servidor.
+          </p>
+          <div>Em uso: <code id="server-current">…</code></div>
+          <form id="server-form">
+            <label for="server-url">Endereço</label>
+            <input id="server-url" type="url" inputmode="url" placeholder="https://teams-decor-api.exemplo.workers.dev" spellcheck="false" />
+            <div class="buttons">
+              <button type="submit">Salvar e testar</button>
+              <button type="button" id="server-reset" class="secondary" hidden>Restaurar padrão</button>
+            </div>
+            <div class="status" id="server-status" role="status"></div>
+          </form>
+        </section>
+      </details>
+    </main>
+    <script src="host.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
