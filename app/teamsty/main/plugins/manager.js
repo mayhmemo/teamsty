@@ -49,6 +49,7 @@ function createPluginManager({
   fetch,
   safeStorage,
   pages,
+  logs = null,
   safeMode = false,
   requireFn = require,
   startTimeoutMs = START_TIMEOUT_MS,
@@ -105,6 +106,7 @@ function createPluginManager({
         fetch,
         safeStorage,
         pages,
+        logs,
       });
       await withTimeout(mod?.start?.(native.ctx), startTimeoutMs);
       running.set(id, { mod, native });

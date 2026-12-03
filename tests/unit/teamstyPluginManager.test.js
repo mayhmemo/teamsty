@@ -299,4 +299,12 @@ describe('teamsty plugin manager', () => {
     await make().setEnabled('alfa', true);
     assert.equal(make({ safeMode: true }).panelDir('alfa'), null);
   });
+  it('ctx.log do nativo chega ao buffer', async () => {
+    const { createLogBuffer } = require('../../app/teamsty/main/logBuffer');
+    const logs = createLogBuffer();
+    plugin('alfa', { native: 'native.js' }, { 'native.js': nativeSource(`{ start(ctx) { ctx.log.warn('oi'); } }`) });
+    const mgr = make({ logs });
+    await mgr.setEnabled('alfa', true);
+    assert.deepEqual(logs.list().map(({ level, source, text }) => ({ level, source, text })), [{ level: 'warn', source: 'alfa', text: 'oi' }]);
+  });
 });
