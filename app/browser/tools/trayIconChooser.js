@@ -1,7 +1,9 @@
 const { nativeImage } = require("electron");
 const os = require("node:os");
 const path = require("node:path");
-const iconFolder = path.join(__dirname, "../..", "assets/icons");
+// TEAMSTY-HOOK: tray-icons
+const iconFolder = require("../../teamsty/iconFolder");
+// TEAMSTY-HOOK-END
 const isMac = os.platform() === "darwin";
 
 const icons = {
