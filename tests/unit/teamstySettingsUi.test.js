@@ -278,6 +278,8 @@ describe('teamsty settings ui: layout do Teams', () => {
   it('opção da animação de abertura na aba Temas, salva pelo preload', () => {
     const temas = html.slice(html.indexOf('id="panel-temas"'), html.indexOf('id="panel-dev"'));
     assert.match(temas, /data-icon="sparkle"/);
+    assert.ok(temas.indexOf('data-icon="sparkle"') < temas.indexOf('data-icon="color"'), 'primeiro cartão da aba, sem rolar');
+    assert.match(temas, /volta a logo animada do Teams/);
     assert.match(temas, /Animação de abertura/);
     assert.match(temas, /<label for="splash" class="setting-label">/);
     assert.match(temas, /<input type="checkbox" id="splash" class="switch" role="switch">/);
