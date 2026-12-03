@@ -78,6 +78,33 @@ describe('teamsty splash (coelho na abertura)', () => {
     }
   });
 
+  it('cópias que o Teams mostra depois seguem o relógio da primeira (ficam em sincronia)', () => {
+    const hidden = dom.el('div', { class: 'logo-container' });
+    dom.document.body.appendChild(dom.el('div', {}, [hidden]));
+    teamsLogo();
+    mountSplash({ document: dom.document, observer });
+    const [later, first] = dom.document.querySelectorAll('svg.teamsty-splash');
+    const fakeAnims = (startTime) => [{ startTime }, { startTime }];
+    first.anims = fakeAnims(1000);
+    first.getAnimations = (opts) => { assert.deepEqual(opts, { subtree: true }); return first.anims; };
+    first.dispatch('animationstart');
+    assert.deepEqual(first.anims.map((a) => a.startTime), [1000, 1000]);
+    // Teams shows the other copy 2.8 s later: its animations start from zero.
+    later.anims = fakeAnims(3800);
+    later.getAnimations = () => later.anims;
+    later.dispatch('animationstart');
+    assert.deepEqual(later.anims.map((a) => a.startTime), [1000, 1000]);
+  });
+
+  it('sem Web Animations (ou antes de começar) não quebra', () => {
+    teamsLogo();
+    mountSplash({ document: dom.document, observer });
+    const svg = rabbit();
+    assert.doesNotThrow(() => svg.dispatch('animationstart'));
+    svg.getAnimations = () => [{ startTime: null }];
+    assert.doesNotThrow(() => svg.dispatch('animationstart'));
+  });
+
   it('o rig tem as peças da animação aprovada', () => {
     teamsLogo();
     mountSplash({ document: dom.document, observer });

@@ -19,6 +19,7 @@ Enquanto o Teams carrega, ele mostra a própria logo animada (`.logo-wrapper > .
   - o SVG do coelho entra por cima, dentro do `.logo-container`;
   - quando o Teams tira a tela de carregamento, o coelho sai junto.
   - Se a estrutura mudar ou algo falhar, fica a logo do Teams.
+  - O Teams empilha duas cópias da tela de carregamento no mesmo lugar e mostra a segunda alguns segundos depois. Cada coelho tem os próprios ids de recorte e todos seguem o relógio do primeiro que começou, então as cópias ficam em sincronia e parecem um coelho só. *(medido no app, 2026-12-03)*
   - O SVG é montado com `createElementNS`, sem `innerHTML`, por causa de Trusted Types. Classes, ids e animações levam prefixo (`tsy-`, `teamsty-`) para não colidir com o CSS do Teams. *(minha decisão)*
 - **Reduzir movimento:** com `prefers-reduced-motion: reduce`, o coelho fica parado, com a boca fechada e sem cenoura. *(minha decisão)*
 - **Opção:**

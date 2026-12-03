@@ -343,6 +343,19 @@ function mountSplash(options) {
   const observer = own(options, "observer");
   const hosts = new Set();
   let style = null;
+  // Teams stacks two copies of its loading screen in the same spot and shows
+  // the second one seconds later. Every rabbit follows the clock of the first
+  // one that started, so the copies stay in step and read as one.
+  let clock = null;
+
+  function sync(svg) {
+    const animations = svg.getAnimations?.({ subtree: true }) ?? [];
+    clock ??= animations.find((a) => a.startTime != null)?.startTime ?? null;
+    if (clock == null) return;
+    for (const animation of animations) {
+      if (animation.startTime !== clock) animation.startTime = clock;
+    }
+  }
 
   function place(container) {
     try {
@@ -353,7 +366,16 @@ function mountSplash(options) {
         style.textContent = SPLASH_CSS;
         (document.head ?? document.documentElement).appendChild(style);
       }
-      container.appendChild(build(document, ART, ++instances));
+      const svg = build(document, ART, ++instances);
+      // Also fires when a hidden copy is shown: its animations restart then.
+      svg.addEventListener("animationstart", () => {
+        try {
+          sync(svg);
+        } catch {
+          // out of step is still a rabbit
+        }
+      });
+      container.appendChild(svg);
       container.setAttribute("data-teamsty-splash", "");
       hosts.add(container);
     } catch {
