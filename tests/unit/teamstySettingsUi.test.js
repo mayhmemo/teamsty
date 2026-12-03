@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { ICONS, iconSvg, iconButton } = require('../../app/teamsty/settings-ui/icons');
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const NAMES = ['puzzle', 'paint', 'code', 'info', 'up', 'down', 'delete', 'refresh', 'folder', 'copy', 'back', 'add', 'upload', 'warning', 'error', 'settings', 'open'];
+const NAMES = ['puzzle', 'paint', 'code', 'info', 'up', 'down', 'delete', 'refresh', 'folder', 'copy', 'back', 'add', 'upload', 'warning', 'error', 'settings', 'open', 'sparkle'];
 
 // Minimal DOM stand-in: enough for icons.js to build elements.
 function fakeNode(tag, ns = null) {
@@ -273,5 +273,18 @@ describe('teamsty settings ui: layout do Teams', () => {
     assert.ok(card);
     assert.doesNotMatch(card[1], /box-shadow/);
     assert.match(card[1], /border:\s*1px solid/);
+  });
+
+  it('opção da animação de abertura na aba Temas, salva pelo preload', () => {
+    const temas = html.slice(html.indexOf('id="panel-temas"'), html.indexOf('id="panel-dev"'));
+    assert.match(temas, /data-icon="sparkle"/);
+    assert.ok(temas.indexOf('data-icon="sparkle"') < temas.indexOf('data-icon="color"'), 'primeiro cartão da aba, sem rolar');
+    assert.match(temas, /volta a logo animada do Teams/);
+    assert.match(temas, /Animação de abertura/);
+    assert.match(temas, /<label for="splash" class="setting-label">/);
+    assert.match(temas, /<input type="checkbox" id="splash" class="switch" role="switch">/);
+    assert.match(app, /api\.general\.setSplash\(splash\.checked\)/);
+    assert.match(app, /splash\.checked = g\.splash !== false/);
+    assert.match(read('preload.js'), /setSplash: invoke\("teamsty:general:set-splash"\)/);
   });
 });

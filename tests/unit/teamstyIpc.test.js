@@ -207,14 +207,14 @@ describe('teamsty plugin ipc', () => {
       mkdir: async (dir) => { calls.push(['mkdir', dir]); },
       safeMode: { active: true, reason: 'flag', exitArgs: () => ['--x'], markHealthy: () => calls.push(['healthy']) },
       app: { relaunch: (o) => relaunched.push(o), exit: (c) => relaunched.push(['exit', c]) },
-      general: { get: () => ({ msteams: false }), setMsteams: (on) => calls.push(['msteams', on]) },
+      general: { get: () => ({ msteams: false, splash: true }), setMsteams: (on) => calls.push(['msteams', on]), setSplash: (on) => calls.push(['splash', on]) },
       getWindow: () => ({ isDestroyed: () => false, webContents: { send: (...a) => sent.push(a) } }),
     });
   });
 
   it('registra os canais novos', () => {
     const expected = ['teamsty:plugins:list', 'teamsty:plugins:set-enabled', 'teamsty:plugins:set-setting', 'teamsty:plugins:reload-teams',
-      'teamsty:general:get', 'teamsty:general:set-msteams', 'teamsty:safe-mode:get', 'teamsty:safe-mode:exit',
+      'teamsty:general:get', 'teamsty:general:set-msteams', 'teamsty:general:set-splash', 'teamsty:safe-mode:get', 'teamsty:safe-mode:exit',
       'teamsty:plugins:panel-profiles', 'teamsty:plugins:panel-call', 'teamsty:plugins:save-file', 'teamsty:plugins:copy-text',
       'teamsty:developer:get', 'teamsty:developer:set-enabled', 'teamsty:developer:open-folder', 'teamsty:developer:reload',
       'teamsty:developer:logs'];
@@ -317,7 +317,13 @@ describe('teamsty plugin ipc', () => {
     await assert.rejects(async () => invoke('teamsty:general:set-msteams', 'true'), TypeError);
     await invoke('teamsty:general:set-msteams', true);
     assert.deepStrictEqual(calls, [['msteams', true]]);
-    assert.deepStrictEqual(await invoke('teamsty:general:get'), { msteams: false });
+    assert.deepStrictEqual(await invoke('teamsty:general:get'), { msteams: false, splash: true });
+  });
+
+  it('set-splash exige boolean', async () => {
+    await assert.rejects(async () => invoke('teamsty:general:set-splash', 'false'), TypeError);
+    await invoke('teamsty:general:set-splash', false);
+    assert.deepStrictEqual(calls, [['splash', false]]);
   });
 
   it('panel-profiles nomeia pelos perfis do upstream e chama a raiz de Conta principal', async () => {

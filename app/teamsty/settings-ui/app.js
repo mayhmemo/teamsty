@@ -464,6 +464,15 @@ msteams.addEventListener("change", async () => {
   }
 });
 
+const splash = $("splash");
+splash.addEventListener("change", async () => {
+  try {
+    await api.general.setSplash(splash.checked);
+  } catch {
+    splash.checked = !splash.checked;
+  }
+});
+
 // About
 async function renderAbout() {
   const about = await api.about();
@@ -479,7 +488,10 @@ renderPlugins();
 renderDeveloper();
 renderLogs();
 renderSafeMode();
-api.general.get().then((g) => { msteams.checked = g.msteams === true; });
+api.general.get().then((g) => {
+  msteams.checked = g.msteams === true;
+  splash.checked = g.splash !== false;
+});
 renderThemes();
 api.quickCss.get().then((text) => { quickcss.value = text; });
 renderAbout();

@@ -10,6 +10,7 @@ const { own } = require("./own");
 const { createSharedObserver } = require("./observer");
 const { createLoader } = require("./loader");
 const { mountButton } = require("./button");
+const { mountSplash } = require("./splash");
 
 const HELLO_ATTEMPTS = 10;
 const HELLO_RETRY_MS = 1000;
@@ -50,6 +51,8 @@ async function init(config, deps) {
       }
     }
     safeMode = own(hello, "safeMode") === true;
+    // Only looks: the rabbit shows in safe mode too. Off only when main says so.
+    if (own(hello, "splash") !== false) mountSplash({ document, observer });
     if (!safeMode) await loader.apply(own(hello, "plugins") ?? []);
   } catch (err) {
     console.error(`[teamsty] page init failed (${err?.name})`);

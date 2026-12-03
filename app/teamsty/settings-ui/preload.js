@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld("teamsty", {
   general: {
     get: invoke("teamsty:general:get"),
     setMsteams: invoke("teamsty:general:set-msteams"),
+    setSplash: invoke("teamsty:general:set-splash"),
   },
   safeMode: {
     get: invoke("teamsty:safe-mode:get"),

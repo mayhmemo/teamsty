@@ -15,6 +15,7 @@ A regra de ouro: **o código do Teamsty fica em arquivos do Teamsty**. Arquivos 
 | `scripts/teamsty-upstream-version.mjs` | Versão do upstream em que a `HEAD` se baseia |
 | `app/teamsty/settings-ui/` | Janela do Teamsty, no padrão Fluent 2 (tema Teams), clara ou escura conforme o sistema. Cores só pelos tokens do topo do `style.css`; ícones do [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT) em `icons.js` |
 | `scripts/teamsty-icons.sh` + `build/teamsty-icon.svg` | Ícone (coelho de língua de fora sobre o "Rabbit face" do Fluent Emoji, quadrado roxo do Teams) e geração dos PNGs. O botão na barra do Teams usa o coelho sem o quadrado; bandeja e janela usam `app/teamsty/assets/icons/` (colorido e monocromáticos, de `build/teamsty-tray-mono*.svg`). Licenças em `app/teamsty/THIRD_PARTY_NOTICES.md` |
+| `app/teamsty/page/splash.js` | Coelho animado no lugar da logo de carregamento do Teams (`.logo-container`). As camadas do Teams só ficam ocultas; se a tela mudar, fica a logo do Teams. Desliga em Temas → "Animação de abertura" (`general.splash` no store) |
 | `io.github.mayhmemo.teamsty.appdata.xml` | Metadados AppStream e notas de release do Teamsty |
 | `tests/unit/teamsty*.test.js` | Testes do Teamsty |
 | `.github/workflows/teamsty-*.yml` | CI, sync semanal e release |

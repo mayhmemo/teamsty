@@ -96,14 +96,20 @@ describe('teamsty page ipc', () => {
 
   it('hello registra o remetente e devolve plugins', async () => {
     const wc = fakeWc();
-    assert.deepEqual(await handlers.get('teamsty:page:hello')({ sender: wc }), { safeMode: false, plugins: [{ id: 'alfa' }] });
+    assert.deepEqual(await handlers.get('teamsty:page:hello')({ sender: wc }), { safeMode: false, plugins: [{ id: 'alfa' }], splash: true });
     assert.equal(pages.size(), 1);
+  });
+
+  it('hello diz se o coelho da abertura está desligado', async () => {
+    handlers.delete('teamsty:page:hello');
+    registerPageIpc({ ipcMain, manager, pages, openWindow: () => {}, safeMode: false, splash: () => false });
+    assert.equal((await handlers.get('teamsty:page:hello')({ sender: fakeWc() })).splash, false);
   });
 
   it('páginas fora dos hosts do Teams não recebem nem fazem nada', async () => {
     const wc = fakeWc();
     wc.url = 'https://login.empresa.example/';
-    assert.deepEqual(await handlers.get('teamsty:page:hello')({ sender: wc }), { safeMode: false, plugins: [] });
+    assert.deepEqual(await handlers.get('teamsty:page:hello')({ sender: wc }), { safeMode: false, plugins: [], splash: false });
     assert.equal(pages.size(), 0);
     assert.deepEqual(await handlers.get('teamsty:page:call')({ sender: wc }, 'alfa', 'm', []), { ok: false, code: 'not-available' });
     listeners.get('teamsty:page:error')({ sender: wc }, 'alfa');

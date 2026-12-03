@@ -23,11 +23,12 @@ function defaultWindowFor(wc) {
   return BrowserWindow.fromWebContents(wc) ?? BrowserWindow.getFocusedWindow();
 }
 
-function registerPageIpc({ ipcMain, manager, pages, openWindow, safeMode, windowFor = defaultWindowFor }) {
+// `splash()` says whether the rabbit replaces the Teams loading logo.
+function registerPageIpc({ ipcMain, manager, pages, openWindow, safeMode, splash = () => true, windowFor = defaultWindowFor }) {
   ipcMain.handle("teamsty:page:hello", (event) => {
-    if (!fromTeams(event)) return { safeMode: Boolean(safeMode), plugins: [] };
+    if (!fromTeams(event)) return { safeMode: Boolean(safeMode), plugins: [], splash: false };
     pages.add(event.sender);
-    return { safeMode: Boolean(safeMode), plugins: manager.pagePlugins() };
+    return { safeMode: Boolean(safeMode), plugins: manager.pagePlugins(), splash: splash() !== false };
   });
 
   ipcMain.handle("teamsty:page:call", async (event, pluginId, method, args) => {

@@ -52,6 +52,7 @@ function init({ app, ipcMain, config, profiles } = {}) {
     getWindow: () => require("./window").getTeamstyWindow(),
   });
   const protocols = require("./protocols");
+  const splash = require("./splashSetting");
   require("./ipc").registerPluginIpc({
     ipcMain,
     manager,
@@ -59,8 +60,9 @@ function init({ app, ipcMain, config, profiles } = {}) {
     safeMode,
     app,
     general: {
-      get: () => ({ msteams: protocols.readMsteamsSetting({ store }) }),
+      get: () => ({ msteams: protocols.readMsteamsSetting({ store }), splash: splash.readSplashSetting({ store }) }),
       setMsteams: (on) => protocols.setMsteamsEnabled(on, { store }),
+      setSplash: (on) => splash.setSplashEnabled(on, { store }),
     },
     getWindow: () => require("./window").getTeamstyWindow(),
     profiles,
@@ -84,6 +86,7 @@ function init({ app, ipcMain, config, profiles } = {}) {
     pages,
     openWindow: (parent) => require("./window").openTeamstyWindow(parent),
     safeMode: safeMode.active,
+    splash: () => splash.readSplashSetting({ store }),
   });
 
   manager.startAll().catch((err) => console.error(`[teamsty] Plugin start failed (${err?.name})`));
