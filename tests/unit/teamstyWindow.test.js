@@ -56,19 +56,16 @@ describe('teamsty window', () => {
     assert.strictEqual(created.length, 2);
   });
 
-  it('iframe não navega para fora da pasta de plugins', () => {
+  it('iframe só navega para painéis de plugin', () => {
     const win = manager.open(null);
-    const { pathToFileURL } = require('node:url');
-    const plugins = path.join(__dirname, '..', '..', 'app', 'teamsty', 'plugins');
     const navigate = (url, isMainFrame = false) => {
       let blocked = false;
       win.webContents.emit('will-frame-navigate', { url, isMainFrame, preventDefault: () => { blocked = true; } });
       return blocked;
     };
     assert.equal(navigate('https://exemplo.com/'), true);
-    assert.equal(navigate(pathToFileURL(path.join(plugins, '..', 'settings-ui', 'index.html')).href), true);
-    assert.equal(navigate(pathToFileURL(plugins).href + '/../main/ipc.js'), true);
-    assert.equal(navigate(pathToFileURL(path.join(plugins, 'decor', 'options.html')).href + '?profile=p1'), false);
+    assert.equal(navigate('file:///etc/passwd'), true);
+    assert.equal(navigate('teamsty-plugin://decor/options.html?profile=p1'), false);
     assert.equal(navigate('https://exemplo.com/', true), false, 'o quadro principal fica com o will-navigate');
   });
 

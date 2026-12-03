@@ -52,9 +52,14 @@ function teamstyProfileDescendant(webContents, profileId) {
   guard("profile descendant", () => require("./pages").getPageRegistry().rememberDescendant(webContents, profileId));
 }
 
+// Before app ready: the teamsty-plugin:// scheme plugin panels load from.
+function teamstyRegisterSchemes(protocol) {
+  guard("register schemes", () => require("./pluginScheme").registerPrivileged(protocol));
+}
+
 // "Teamsty…" menu item.
 function teamstyOpenWindow(parentWindow) {
   guard("open window", () => require("./window").openTeamstyWindow(parentWindow));
 }
 
-module.exports = { teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad, teamstyOpenWindow, teamstyProfileView, teamstyProfileDescendant };
+module.exports = { teamstyRegisterSchemes, teamstyMainInit, teamstyPageInit, teamstyFrameLoaded, teamstyFrameFinishLoad, teamstyOpenWindow, teamstyProfileView, teamstyProfileDescendant };

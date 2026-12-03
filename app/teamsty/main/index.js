@@ -6,7 +6,7 @@ let services = null;
 function init({ app, ipcMain, config, profiles } = {}) {
   void config;
   const { default: Store } = require("electron-store");
-  const { net, shell, dialog, safeStorage, clipboard } = require("electron");
+  const { net, shell, dialog, safeStorage, clipboard, protocol } = require("electron");
   const { createSafeMode } = require("./safeMode");
   const { createPluginManager } = require("./plugins/manager");
   const { getPageRegistry } = require("./pages");
@@ -35,6 +35,9 @@ function init({ app, ipcMain, config, profiles } = {}) {
     safeMode: safeMode.active,
   });
   services = { store, safeMode, themes, pages, manager };
+
+  const { SCHEME, createSchemeHandler } = require("./pluginScheme");
+  protocol.handle(SCHEME, createSchemeHandler({ panelDir: (id) => manager.panelDir(id) }));
 
   require("./ipc").registerIpc({
     ipcMain,

@@ -5,7 +5,7 @@
 const EventEmitter = require("node:events");
 const fs = require("node:fs");
 const path = require("node:path");
-const { pathToFileURL } = require("node:url");
+const { panelUrl } = require("../pluginScheme");
 const { readManifest, settingsDefaults, isValidSetting } = require("./manifest");
 const { createJsonStorage, createSecrets, pluginPaths } = require("./storage");
 const { createNativeContext } = require("./nativeContext");
@@ -177,7 +177,7 @@ function createPluginManager({
             hasPage: Boolean(m?.page),
             hasNative: Boolean(m?.native),
             hasPanel: Boolean(m?.panel),
-            panelUrl: m?.panel ? pathToFileURL(m.panel).href : null,
+            panelUrl: m?.panel ? panelUrl(id, m.dir, m.panel) : null,
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
@@ -205,6 +205,12 @@ function createPluginManager({
     },
 
     pagePlugins,
+
+    // Folder the teamsty-plugin:// scheme may serve for this plugin's panel.
+    panelDir(id) {
+      const manifest = manifestOf(id);
+      return manifest?.panel && isEnabled(id) && !safeMode ? manifest.dir : null;
+    },
 
     // `source` is "page" (a Teams page) or "panel" (the plugin's panel in the Teamsty window).
     async call(id, method, args, { profileKey, source = "page" }) {

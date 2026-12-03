@@ -114,6 +114,10 @@
       "file": "tests/unit/themeIcon.test.js"
     },
     {
+      "name": "plugin-scheme",
+      "file": "app/index.js"
+    },
+    {
       "name": "protocols",
       "file": "app/index.js"
     },
