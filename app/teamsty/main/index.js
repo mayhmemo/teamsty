@@ -25,9 +25,13 @@ function init({ app, ipcMain, config, profiles } = {}) {
     disabled: safeMode.active,
   });
   const pages = getPageRegistry();
+  const logs = require("./logBuffer").createLogBuffer();
+  const externalDir = path.join(userData, "plugins");
   const manager = createPluginManager({
     store,
     pluginsDir: path.join(__dirname, "..", "plugins"),
+    externalDir,
+    logs,
     dataDir: path.join(userData, "teamsty-plugins"),
     fetch,
     safeStorage,
@@ -63,6 +67,16 @@ function init({ app, ipcMain, config, profiles } = {}) {
     dialog,
     clipboard,
     writeFile: require("./files").writePrivate,
+    confirm: async ({ title, message, detail }) => {
+      const win = require("./window").getTeamstyWindow();
+      const options = { type: "warning", title, message, detail, buttons: ["Cancelar", "Ligar"], defaultId: 0, cancelId: 0, noLink: true };
+      const { response } = win && !win.isDestroyed() ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+      return response === 1;
+    },
+    logs,
+    externalDir,
+    shell,
+    mkdir: (dir) => require("node:fs").promises.mkdir(dir, { recursive: true }),
   });
   require("./pageIpc").registerPageIpc({
     ipcMain,
