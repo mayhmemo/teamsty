@@ -39,6 +39,13 @@ contextBridge.exposeInMainWorld("teamsty", {
       return () => ipcRenderer.removeListener("teamsty:plugins:changed", listener);
     },
   },
+  developer: {
+    get: invoke("teamsty:developer:get"),
+    setEnabled: invoke("teamsty:developer:set-enabled"),
+    openFolder: invoke("teamsty:developer:open-folder"),
+    reload: invoke("teamsty:developer:reload"),
+    logs: invoke("teamsty:developer:logs"),
+  },
   general: {
     get: invoke("teamsty:general:get"),
     setMsteams: invoke("teamsty:general:set-msteams"),

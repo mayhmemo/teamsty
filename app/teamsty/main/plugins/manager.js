@@ -6,7 +6,8 @@ const EventEmitter = require("node:events");
 const fs = require("node:fs");
 const path = require("node:path");
 const { panelUrl } = require("../pluginScheme");
-const { readManifest, settingsDefaults, isValidSetting } = require("./manifest");
+const { settingsDefaults, isValidSetting } = require("./manifest");
+const { discoverPlugins } = require("./discovery");
 const { createJsonStorage, createSecrets, pluginPaths } = require("./storage");
 const { createNativeContext } = require("./nativeContext");
 
@@ -28,33 +29,45 @@ function withTimeout(value, ms) {
   ]).finally(() => clearTimeout(timer));
 }
 
-function discover(pluginsDir) {
-  let entries;
-  try {
-    entries = fs.readdirSync(pluginsDir, { withFileTypes: true });
-  } catch {
-    return new Map();
+// Drops every module loaded from inside `dir`, so the next require reads the
+// files again (plugin turned on again, or "Recarregar plugins").
+function clearRequireIn(dir) {
+  for (const key of Object.keys(require.cache)) {
+    if (key === dir || key.startsWith(dir + path.sep)) delete require.cache[key];
   }
-  return new Map(
-    entries
-      .filter((e) => e.isDirectory())
-      .map((e) => [e.name, readManifest(path.join(pluginsDir, e.name))]),
-  );
 }
 
 function createPluginManager({
   store,
   pluginsDir,
+  externalDir = null,
   dataDir,
   fetch,
   safeStorage,
   pages,
+  logs = null,
   safeMode = false,
   requireFn = require,
+  clearRequire = clearRequireIn,
   startTimeoutMs = START_TIMEOUT_MS,
 }) {
   const events = new EventEmitter();
-  const plugins = discover(pluginsDir); // id -> readManifest result
+  const isDeveloperMode = () => store.get("developer", {})?.enabled === true;
+  let found = null; // { plugins: id -> { source, result }, ignored }
+  const rediscover = () => {
+    found = discoverPlugins({ officialDir: pluginsDir, externalDir: isDeveloperMode() ? externalDir : null });
+  };
+  rediscover();
+  // Enabled ids whose folder is gone are dropped, so another plugin installed
+  // later under the same id starts turned off.
+  function forgetMissing() {
+    const current = store.get("plugins", {});
+    if (!Array.isArray(current?.enabled)) return;
+    const kept = current.enabled.filter((id) => found.plugins.has(id));
+    if (kept.length !== current.enabled.length) store.set("plugins", { ...current, enabled: kept });
+  }
+  forgetMissing();
+  const revisions = new Map(); // id -> number, bumped by reload()
   const running = new Map(); // id -> { mod, native }
   const nativeErrors = new Map();
   const pageErrors = new Map();
@@ -73,7 +86,8 @@ function createPluginManager({
 
   const state = () => ({ enabled: [], settings: {}, ...store.get("plugins", {}) });
   const save = (next) => store.set("plugins", next);
-  const manifestOf = (id) => (plugins.get(id)?.ok ? plugins.get(id).manifest : null);
+  const manifestOf = (id) => (found.plugins.get(id)?.result.ok ? found.plugins.get(id).result.manifest : null);
+  const isExternal = (id) => found.plugins.get(id)?.source === "external";
   const isEnabled = (id) => state().enabled.includes(id);
 
   function values(id) {
@@ -87,7 +101,8 @@ function createPluginManager({
     return result;
   }
 
-  function logFailure(id, what, err) {
+  function logFailure(id, what, err, text) {
+    if (text) logs?.add("error", id, [`${text} (${err?.name ?? typeof err})`]);
     console.error(`[teamsty] Plugin ${id} ${what} failed (${err?.name ?? typeof err}${typeof err?.code === "string" ? ` ${err.code}` : ""})`);
   }
 
@@ -105,13 +120,15 @@ function createPluginManager({
         fetch,
         safeStorage,
         pages,
+        logs,
       });
       await withTimeout(mod?.start?.(native.ctx), startTimeoutMs);
-      running.set(id, { mod, native });
+      running.set(id, { mod, native, dir: manifest.dir });
     } catch (err) {
       native?.dispose();
+      clearRequire(manifest.dir);
       nativeErrors.set(id, START_FAILED);
-      logFailure(id, "start", err);
+      logFailure(id, "start", err, START_FAILED);
     }
   }
 
@@ -122,9 +139,10 @@ function createPluginManager({
     try {
       await withTimeout(entry.mod?.stop?.(), startTimeoutMs);
     } catch (err) {
-      logFailure(id, "stop", err);
+      logFailure(id, "stop", err, "Falhou ao parar");
     } finally {
       entry.native.dispose();
+      clearRequire(entry.dir);
     }
   }
 
@@ -147,6 +165,7 @@ function createPluginManager({
         assetsDirs: m.assets,
         frames: m.frames,
         values: values(m.id),
+        revision: revisions.get(m.id) ?? 0,
       }));
   }
 
@@ -158,8 +177,8 @@ function createPluginManager({
   return {
     list() {
       const enabled = new Set(state().enabled);
-      return [...plugins.entries()]
-        .map(([id, result]) => {
+      return [...found.plugins.entries()]
+        .map(([id, { source, result }]) => {
           const m = result.ok ? result.manifest : null;
           return {
             id,
@@ -167,7 +186,8 @@ function createPluginManager({
             description: m?.description ?? "",
             version: m?.version ?? "",
             authors: m?.authors ?? [],
-            official: true,
+            source,
+            official: source === "official",
             valid: result.ok,
             enabled: enabled.has(id),
             error: result.ok ? (nativeErrors.get(id) ?? pageErrors.get(id) ?? null) : result.error,
@@ -226,7 +246,7 @@ function createPluginManager({
       try {
         return await fn(call, ...(Array.isArray(args) ? args : []));
       } catch (err) {
-        logFailure(id, `method ${method}`, err);
+        logFailure(id, `method ${method}`, err, `Falhou em ${method}`);
         // The only errors whose text reaches the user: the plugin wrote it for them.
         if (err?.code === "user" && typeof err.message === "string") throw fail("user", err.message);
         throw fail("plugin-error", "Plugin method failed");
@@ -236,7 +256,48 @@ function createPluginManager({
     reportPageError(id) {
       if (!manifestOf(id) || !isEnabled(id)) return;
       pageErrors.set(id, PAGE_FAILED);
+      logs?.add("error", id, [PAGE_FAILED]);
       events.emit("changed");
+    },
+
+    isDeveloperMode,
+    isExternal,
+    hasNative: (id) => Boolean(manifestOf(id)?.native),
+    ignored: () => (isDeveloperMode() ? found.ignored.map((i) => ({ ...i })) : []),
+
+    // Turning it off stops every external plugin and takes it off the enabled
+    // list, so turning it on again never brings one back by itself.
+    // The switch and the folder list change first, so nothing external can
+    // be turned on while the old ones stop. Either way only official ids stay
+    // enabled: a stale external id never comes back on by itself.
+    async setDeveloperMode(on) {
+      const externals = [...found.plugins.keys()].filter(isExternal);
+      store.set("developer", { enabled: Boolean(on) });
+      rediscover();
+      const current = state();
+      save({ ...current, enabled: current.enabled.filter((id) => found.plugins.get(id)?.source === "official") });
+      for (const id of new Set([...externals, ...running.keys()])) {
+        if (found.plugins.get(id)?.source === "official") continue;
+        nativeErrors.delete(id);
+        pageErrors.delete(id);
+        await serial(id, () => stopNative(id));
+      }
+      notify();
+    },
+
+    // "Recarregar plugins": stops the native parts, forgets loaded code, reads
+    // the folders again and starts what is enabled. Pages restart the page
+    // parts because every revision changes.
+    async reload() {
+      for (const id of [...running.keys()]) await serial(id, () => stopNative(id));
+      for (const { result } of found.plugins.values()) if (result.ok) clearRequire(result.manifest.dir);
+      rediscover();
+      forgetMissing();
+      nativeErrors.clear();
+      pageErrors.clear();
+      for (const id of found.plugins.keys()) revisions.set(id, (revisions.get(id) ?? 0) + 1);
+      for (const id of state().enabled) await sync(id);
+      notify();
     },
 
     async startAll() {

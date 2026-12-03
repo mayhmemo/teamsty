@@ -29,7 +29,7 @@ describe('teamsty page loader', () => {
       document: dom.document,
       observer,
       requireFn: (file) => { if (!modules[file]) throw new Error('missing'); return modules[file]; },
-      clearRequire: (file) => log.push(`clear ${path.basename(path.dirname(file))}`),
+      clearRequire: (dir) => log.push(`clear ${path.basename(dir)}`),
     });
   });
 
@@ -57,6 +57,33 @@ describe('teamsty page loader', () => {
     assert.equal(dom.document.querySelector('[data-teamsty-plugin="a"]'), null);
     await loader.apply([p('a', { styles: ['.a{}'] }), p('b'), p('c')]);
     assert.equal(sent.length, 2, 'não tenta de novo um plugin que já falhou');
+  });
+
+  it('revision nova reinicia o plugin', async () => {
+    mod('a');
+    await loader.apply([p('a', { revision: 0 })]);
+    await loader.apply([p('a', { revision: 1 })]);
+    assert.deepEqual(log, ['start a', 'stop a', 'clear a', 'start a']);
+  });
+
+  it('mesma revision não reinicia', async () => {
+    mod('a');
+    await loader.apply([p('a', { revision: 2 })]);
+    await loader.apply([p('a', { revision: 2, values: { x: 1 } })]);
+    await loader.apply([p('a')]);
+    await loader.apply([p('a', { revision: 0 })]);
+    assert.deepEqual(log, ['start a', 'stop a', 'clear a', 'start a']);
+  });
+
+  it('plugin que falhou tenta de novo com revision nova', async () => {
+    let fail = true;
+    mod('a', { start: () => { if (fail) throw new Error('x'); } });
+    await loader.apply([p('a', { revision: 0 })]);
+    await loader.apply([p('a', { revision: 0 })]);
+    fail = false;
+    await loader.apply([p('a', { revision: 1 })]);
+    assert.deepEqual(log, ['start a', 'clear a', 'start a']);
+    assert.deepEqual(sent, [['teamsty:page:error', 'a']]);
   });
 
   it('start que nunca termina falha por tempo e não trava os outros', async () => {

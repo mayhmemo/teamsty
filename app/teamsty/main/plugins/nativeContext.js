@@ -3,16 +3,17 @@
 const fs = require("node:fs");
 const { createJsonStorage, createSecrets } = require("./storage");
 
-function createLog(id) {
+// Lines also go to the Developer section's buffer (`logs`), when there is one.
+function createLog(id, logs) {
   const prefix = `[teamsty:${id}]`;
-  return {
-    info: (...args) => console.info(prefix, ...args),
-    warn: (...args) => console.warn(prefix, ...args),
-    error: (...args) => console.error(prefix, ...args),
+  const line = (level) => (...args) => {
+    console[level](prefix, ...args);
+    logs?.add(level, id, args);
   };
+  return { info: line("info"), warn: line("warn"), error: line("error") };
 }
 
-function createNativeContext({ manifest, paths, values, fetch, safeStorage, pages }) {
+function createNativeContext({ manifest, paths, values, fetch, safeStorage, pages, logs }) {
   const id = manifest.id;
   const exposed = new Map();
   const settingsListeners = new Set();
@@ -48,7 +49,7 @@ function createNativeContext({ manifest, paths, values, fetch, safeStorage, page
         return () => settingsListeners.delete(fn);
       },
     },
-    log: createLog(id),
+    log: createLog(id, logs),
   };
 
   return {

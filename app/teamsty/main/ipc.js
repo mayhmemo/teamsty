@@ -106,7 +106,24 @@ const PLUGIN_CHANNELS = [
   "teamsty:plugins:panel-call",
   "teamsty:plugins:save-file",
   "teamsty:plugins:copy-text",
+  "teamsty:developer:get",
+  "teamsty:developer:set-enabled",
+  "teamsty:developer:open-folder",
+  "teamsty:developer:reload",
+  "teamsty:developer:logs",
 ];
+
+// Shown by the main process (native dialogs), so the window cannot skip them.
+const DEVELOPER_WARNING = {
+  title: "Ligar o modo desenvolvedor?",
+  message: "Plugins externos não são revisados.",
+  detail: "Um plugin externo roda com acesso total à sua sessão do Teams e ao seu computador: pode ler suas conversas, enviar mensagens em seu nome, ler e gravar seus arquivos e rodar programas. Só instale plugins de quem você confia.",
+};
+const nativeWarning = (name) => ({
+  title: `Ligar ${name}?`,
+  message: "Este plugin tem uma parte nativa.",
+  detail: "Além da página do Teams, ele roda código no processo principal do Teamsty, o tempo todo enquanto o app estiver aberto. Ligue só se você confia em quem fez o plugin.",
+});
 
 const ROOT_PROFILE_NAME = "Conta principal";
 const MAX_COPY = 100_000;
@@ -114,8 +131,12 @@ const MAX_SAVE = 1_000_000;
 
 // Plugins tab, plugin panels, general options and safe mode. `general` is
 // { get() -> { msteams }, setMsteams(on) }; `profiles` is upstream's
-// ProfilesManager (only list() is used, for names).
-function registerPluginIpc({ ipcMain, manager, pages, safeMode, app, general, getWindow, profiles, dialog, clipboard, writeFile }) {
+// ProfilesManager (only list() is used, for names). `confirm({ title, message,
+// detail })` resolves true when the user accepts a warning.
+function registerPluginIpc({
+  ipcMain, manager, pages, safeMode, app, general, getWindow, profiles, dialog, clipboard, writeFile,
+  confirm, logs, externalDir, shell, mkdir,
+}) {
   const hasPanel = (id) => manager.list().some((p) => p.id === id && p.hasPanel);
   const knownProfile = (key) => key === "default" || pages.liveProfiles().some((p) => p.key === key);
   const profileName = (profileId) => {
@@ -129,8 +150,26 @@ function registerPluginIpc({ ipcMain, manager, pages, safeMode, app, general, ge
     "teamsty:plugins:set-enabled": async (id, on) => {
       expect(isString(id), "id");
       expect(typeof on === "boolean", "on");
+      if (on && manager.isExternal(id) && manager.hasNative(id)) {
+        const name = manager.list().find((p) => p.id === id)?.name ?? id;
+        if (!(await confirm(nativeWarning(name)))) return { ok: false, code: "canceled" };
+      }
       await manager.setEnabled(id, on);
+      return { ok: true };
     },
+    "teamsty:developer:get": () => ({ enabled: manager.isDeveloperMode(), pluginsDir: externalDir, ignored: manager.ignored() }),
+    "teamsty:developer:set-enabled": async (on) => {
+      expect(typeof on === "boolean", "on");
+      if (on && !(await confirm(DEVELOPER_WARNING))) return { ok: false, code: "canceled" };
+      await manager.setDeveloperMode(on);
+      return { ok: true };
+    },
+    "teamsty:developer:open-folder": async () => {
+      await mkdir(externalDir);
+      await shell.openPath(externalDir);
+    },
+    "teamsty:developer:reload": () => manager.reload(),
+    "teamsty:developer:logs": () => logs.list(),
     "teamsty:plugins:set-setting": (id, key, value) => {
       expect(isString(id), "id");
       expect(isString(key), "key");

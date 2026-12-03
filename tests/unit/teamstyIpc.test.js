@@ -149,6 +149,9 @@ describe('teamsty plugin ipc', () => {
   let saved;
   let copied;
   let saveAnswer;
+  let confirms;
+  let confirmAnswer;
+  let devMode;
   const ipcMain = { handle: (ch, fn) => handlers.set(ch, fn) };
   const invoke = (ch, ...args) => handlers.get(ch)({ sender: {} }, ...args);
 
@@ -161,9 +164,19 @@ describe('teamsty plugin ipc', () => {
     saved = [];
     copied = [];
     saveAnswer = { canceled: false, filePath: '/tmp/x/chave.json' };
+    confirms = [];
+    confirmAnswer = false;
+    devMode = false;
     const events = new EventEmitter();
     manager = {
-      list: () => [{ id: 'alfa', hasPanel: false }, { id: 'decor', hasPanel: true }],
+      list: () => [{ id: 'alfa', name: 'Alfa', hasPanel: false }, { id: 'decor', name: 'Decor', hasPanel: true },
+        { id: 'ext', name: 'Ext', hasPanel: false }, { id: 'leve', name: 'Leve', hasPanel: false }],
+      isExternal: (id) => id === 'ext' || id === 'leve',
+      hasNative: (id) => id === 'ext' || id === 'alfa',
+      isDeveloperMode: () => devMode,
+      setDeveloperMode: async (on) => { calls.push(['setDeveloperMode', on]); devMode = on; },
+      ignored: () => [{ folder: 'decor', reason: 'Já existe um plugin oficial com esse id' }],
+      reload: async () => { calls.push(['reload']); },
       call: async (id, method, args, opts) => {
         calls.push(['call', id, method, args, opts]);
         if (method === 'aviso') throw Object.assign(new Error('Senha incorreta.'), { code: 'user' });
@@ -187,6 +200,11 @@ describe('teamsty plugin ipc', () => {
       dialog: { showSaveDialog: async (_win, opts) => { saved.push(['dialog', opts.defaultPath]); return saveAnswer; } },
       clipboard: { writeText: (t) => copied.push(t) },
       writeFile: async (file, text) => saved.push(['write', file, text]),
+      confirm: async (texts) => { confirms.push(texts); return confirmAnswer; },
+      logs: { list: () => [{ time: 1, level: 'info', source: 'ext', text: 'oi' }] },
+      externalDir: '/home/x/.config/Teamsty/plugins',
+      shell: { openPath: async (dir) => { calls.push(['openPath', dir]); return ''; } },
+      mkdir: async (dir) => { calls.push(['mkdir', dir]); },
       safeMode: { active: true, reason: 'flag', exitArgs: () => ['--x'], markHealthy: () => calls.push(['healthy']) },
       app: { relaunch: (o) => relaunched.push(o), exit: (c) => relaunched.push(['exit', c]) },
       general: { get: () => ({ msteams: false }), setMsteams: (on) => calls.push(['msteams', on]) },
@@ -197,9 +215,90 @@ describe('teamsty plugin ipc', () => {
   it('registra os canais novos', () => {
     const expected = ['teamsty:plugins:list', 'teamsty:plugins:set-enabled', 'teamsty:plugins:set-setting', 'teamsty:plugins:reload-teams',
       'teamsty:general:get', 'teamsty:general:set-msteams', 'teamsty:safe-mode:get', 'teamsty:safe-mode:exit',
-      'teamsty:plugins:panel-profiles', 'teamsty:plugins:panel-call', 'teamsty:plugins:save-file', 'teamsty:plugins:copy-text'];
+      'teamsty:plugins:panel-profiles', 'teamsty:plugins:panel-call', 'teamsty:plugins:save-file', 'teamsty:plugins:copy-text',
+      'teamsty:developer:get', 'teamsty:developer:set-enabled', 'teamsty:developer:open-folder', 'teamsty:developer:reload',
+      'teamsty:developer:logs'];
     assert.deepStrictEqual([...handlers.keys()].sort(), [...expected].sort());
     assert.deepStrictEqual([...PLUGIN_CHANNELS].sort(), [...expected].sort());
+  });
+
+  const WARNING_1 = {
+    title: 'Ligar o modo desenvolvedor?',
+    message: 'Plugins externos não são revisados.',
+    detail: 'Um plugin externo roda com acesso total à sua sessão do Teams e ao seu computador: pode ler suas conversas, enviar mensagens em seu nome, ler e gravar seus arquivos e rodar programas. Só instale plugins de quem você confia.',
+  };
+
+  it('ligar o modo mostra o aviso 1 com o texto exato e cancelar não liga', async () => {
+    const result = await invoke('teamsty:developer:set-enabled', true);
+    assert.deepEqual(confirms, [WARNING_1]);
+    assert.deepEqual(result, { ok: false, code: 'canceled' });
+    assert.equal(calls.some((c) => c[0] === 'setDeveloperMode'), false);
+  });
+
+  it('aceitar o aviso 1 liga o modo', async () => {
+    confirmAnswer = true;
+    assert.deepEqual(await invoke('teamsty:developer:set-enabled', true), { ok: true });
+    assert.deepEqual(calls, [['setDeveloperMode', true]]);
+  });
+
+  it('desligar o modo não pergunta', async () => {
+    devMode = true;
+    assert.deepEqual(await invoke('teamsty:developer:set-enabled', false), { ok: true });
+    assert.deepEqual(confirms, []);
+    assert.deepEqual(calls, [['setDeveloperMode', false]]);
+  });
+
+  it('set-enabled do modo valida boolean', async () => {
+    await assert.rejects(async () => invoke('teamsty:developer:set-enabled', 'sim'), TypeError);
+    assert.deepEqual(confirms, []);
+  });
+
+  it('externo com nativo pergunta (aviso 2) mesmo por IPC direto', async () => {
+    const result = await invoke('teamsty:plugins:set-enabled', 'ext', true);
+    assert.deepEqual(confirms, [{
+      title: 'Ligar Ext?',
+      message: 'Este plugin tem uma parte nativa.',
+      detail: 'Além da página do Teams, ele roda código no processo principal do Teamsty, o tempo todo enquanto o app estiver aberto. Ligue só se você confia em quem fez o plugin.',
+    }]);
+    assert.deepEqual(result, { ok: false, code: 'canceled' });
+    assert.equal(calls.some((c) => c[0] === 'setEnabled'), false);
+    confirmAnswer = true;
+    assert.deepEqual(await invoke('teamsty:plugins:set-enabled', 'ext', true), { ok: true });
+    assert.deepEqual(calls, [['setEnabled', 'ext', true]]);
+  });
+
+  it('externo sem nativo e oficial com nativo não perguntam', async () => {
+    assert.deepEqual(await invoke('teamsty:plugins:set-enabled', 'leve', true), { ok: true });
+    assert.deepEqual(await invoke('teamsty:plugins:set-enabled', 'alfa', true), { ok: true });
+    assert.deepEqual(confirms, []);
+  });
+
+  it('desligar externo com nativo não pergunta', async () => {
+    assert.deepEqual(await invoke('teamsty:plugins:set-enabled', 'ext', false), { ok: true });
+    assert.deepEqual(confirms, []);
+    assert.deepEqual(calls, [['setEnabled', 'ext', false]]);
+  });
+
+  it('abrir pasta cria e abre', async () => {
+    await invoke('teamsty:developer:open-folder');
+    assert.deepEqual(calls, [['mkdir', '/home/x/.config/Teamsty/plugins'], ['openPath', '/home/x/.config/Teamsty/plugins']]);
+  });
+
+  it('recarregar chama o gerenciador', async () => {
+    await invoke('teamsty:developer:reload');
+    assert.deepEqual(calls, [['reload']]);
+  });
+
+  it('logs devolve o buffer', async () => {
+    assert.deepEqual(await invoke('teamsty:developer:logs'), [{ time: 1, level: 'info', source: 'ext', text: 'oi' }]);
+  });
+
+  it('get devolve estado, pasta e ignorados', async () => {
+    assert.deepEqual(await invoke('teamsty:developer:get'), {
+      enabled: false,
+      pluginsDir: '/home/x/.config/Teamsty/plugins',
+      ignored: [{ folder: 'decor', reason: 'Já existe um plugin oficial com esse id' }],
+    });
   });
 
   it('set-enabled valida e repassa', async () => {

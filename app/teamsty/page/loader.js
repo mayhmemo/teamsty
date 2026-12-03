@@ -11,11 +11,11 @@ function sameValues(a, b) {
   return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 }
 
-function defaultClearRequire(file) {
-  try {
-    delete require.cache[require.resolve(file)];
-  } catch {
-    // not loaded
+// Drops every module loaded from the plugin's folder, so a restart (turned
+// on again, or "Recarregar plugins") reads the files again.
+function defaultClearRequire(dir) {
+  for (const key of Object.keys(require.cache)) {
+    if (key === dir || key.startsWith(dir + path.sep)) delete require.cache[key];
   }
 }
 
@@ -37,6 +37,7 @@ function normalize(entry) {
     styles: list("styles"),
     assetsDirs: list("assetsDirs"),
     frames: own(entry, "frames", "main"),
+    revision: Number.isInteger(own(entry, "revision")) ? own(entry, "revision") : 0,
     values: values && typeof values === "object" ? Object.assign(Object.create(null), values) : Object.create(null),
   };
 }
@@ -69,7 +70,7 @@ function createLoader(options) {
   const realpath = own(options, "realpath");
   const startTimeoutMs = own(options, "startTimeoutMs", START_TIMEOUT_MS);
   const running = new Map(); // id -> { plugin, page, mod }
-  const failed = new Set(); // ids that failed to start
+  const failed = new Map(); // id -> revision that failed to start
   const reported = new Set();
   let queue = Promise.resolve();
 
@@ -93,7 +94,8 @@ function createLoader(options) {
       running.set(plugin.id, { plugin, page, mod });
     } catch {
       page.dispose();
-      failed.add(plugin.id);
+      if (plugin.page && plugin.dir) clearRequire(plugin.dir);
+      failed.set(plugin.id, plugin.revision);
       report(plugin.id);
     }
   }
@@ -108,7 +110,7 @@ function createLoader(options) {
       // stop errors do not block cleanup
     }
     entry.page.dispose();
-    if (entry.plugin.page) clearRequire(entry.plugin.page);
+    if (entry.plugin.page && entry.plugin.dir) clearRequire(entry.plugin.dir);
   }
 
   async function applyNow(plugins) {
@@ -119,10 +121,12 @@ function createLoader(options) {
         .map((p) => [p.id, p]),
     );
     for (const id of [...running.keys()]) {
-      if (!next.has(id) || next.get(id).page !== running.get(id).plugin.page) await stop(id);
+      const plugin = next.get(id);
+      const old = running.get(id).plugin;
+      if (!plugin || plugin.page !== old.page || plugin.revision !== old.revision) await stop(id);
     }
-    for (const id of [...failed]) {
-      if (!next.has(id)) {
+    for (const [id, revision] of [...failed]) {
+      if (!next.has(id) || next.get(id).revision !== revision) {
         failed.delete(id);
         reported.delete(id);
       }
