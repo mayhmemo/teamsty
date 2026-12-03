@@ -318,10 +318,19 @@ ${S} .tsy-leaves { animation-name: teamsty-splash-leaves; transform-box: fill-bo
 }
 `;
 
-function build(document, [tag, attrs, ...children]) {
+// Every rabbit gets its own clip-path ids: Teams may keep another, hidden
+// .logo-container, and a url(#id) that resolves into a hidden subtree is
+// ignored by Chromium (each ear would then draw the whole head).
+let instances = 0;
+
+function build(document, [tag, attrs, ...children], suffix) {
   const el = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-  for (const child of children) el.appendChild(build(document, child));
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "id") el.setAttribute(k, `${v}-${suffix}`);
+    else if (k === "clip-path") el.setAttribute(k, v.replace(/\)$/, `-${suffix})`));
+    else el.setAttribute(k, v);
+  }
+  for (const child of children) el.appendChild(build(document, child, suffix));
   return el;
 }
 
@@ -343,7 +352,7 @@ function mountSplash(options) {
         style.textContent = SPLASH_CSS;
         (document.head ?? document.documentElement).appendChild(style);
       }
-      container.appendChild(build(document, ART));
+      container.appendChild(build(document, ART, ++instances));
       container.setAttribute("data-teamsty-splash", "");
       hosts.add(container);
     } catch {

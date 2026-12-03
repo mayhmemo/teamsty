@@ -59,6 +59,25 @@ describe('teamsty splash (coelho na abertura)', () => {
     assert.equal(dom.document.getElementById('teamsty-splash-style') === null, true);
   });
 
+  it('cada coelho usa os próprios recortes (Teams pode ter outra logo, oculta)', () => {
+    const hidden = dom.el('div', { class: 'logo-container' });
+    dom.document.body.appendChild(dom.el('div', { style: 'display:none' }, [hidden]));
+    teamsLogo();
+    mountSplash({ document: dom.document, observer });
+    const svgs = dom.document.querySelectorAll('svg.teamsty-splash');
+    assert.equal(svgs.length, 2);
+    const idsOf = (svg) => svg.querySelectorAll('clipPath').map((c) => c.id);
+    const [a, b] = svgs.map(idsOf);
+    assert.equal(a.length, 6);
+    assert.ok(a.every((id) => !b.includes(id)), `${a} / ${b}`);
+    for (const svg of svgs) {
+      const own = new Set(idsOf(svg));
+      const refs = svg.querySelectorAll('[clip-path]').map((el) => /^url\(#(.+)\)$/.exec(el.getAttribute('clip-path'))[1]);
+      assert.ok(refs.length >= 6);
+      assert.ok(refs.every((id) => own.has(id)), refs.join());
+    }
+  });
+
   it('o rig tem as peças da animação aprovada', () => {
     teamsLogo();
     mountSplash({ document: dom.document, observer });
@@ -68,7 +87,7 @@ describe('teamsty splash (coelho na abertura)', () => {
     }
     // clip paths: ears, head, eaten piece, open mouth (carrot), lick (tongue)
     for (const id of ['ear-l', 'ear-r', 'head', 'eaten', 'mouth', 'lick']) {
-      assert.ok(svg.querySelector(`#teamsty-splash-${id}`), id);
+      assert.ok(svg.querySelectorAll('clipPath').some((c) => c.id.startsWith(`teamsty-splash-${id}-`)), id);
     }
   });
 
