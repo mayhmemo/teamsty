@@ -217,6 +217,7 @@ Toda segunda-feira o workflow **Teamsty sync** espelha `upstream/main` na branch
 - **Trechos entre marcadores:** mantenha o gancho e reaplique em volta dele a mudança que o upstream fez.
 - Se o `teamsty:check` acusar `identity literal`, o upstream criou um nome fixo novo. Troque-o por um valor do `identity.js` (com marcador) ou, se ele não atrapalhar rodar os dois apps juntos, inclua na `allow` com o motivo.
 - Se acusar `missing hook`, o upstream mexeu no trecho em volta do gancho: recoloque o gancho no lugar equivalente.
+- **`build.linux.files` no `package.json`:** o Teamsty repete ali as regras de `build.files`. Uma lista por plataforma só com exclusões faz o electron-builder empacotar o repositório inteiro (é o caso do upstream desde o #3209). Ao resolver conflito, mantenha as regras de `build.files` mais as exclusões novas do upstream; o teste `teamstyPackageFiles` falha se faltar alguma.
 
 ## Como lançar uma versão
 
