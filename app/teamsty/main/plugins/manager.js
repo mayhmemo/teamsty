@@ -58,6 +58,15 @@ function createPluginManager({
     found = discoverPlugins({ officialDir: pluginsDir, externalDir: isDeveloperMode() ? externalDir : null });
   };
   rediscover();
+  // Enabled ids whose folder is gone are dropped, so another plugin installed
+  // later under the same id starts turned off.
+  function forgetMissing() {
+    const current = store.get("plugins", {});
+    if (!Array.isArray(current?.enabled)) return;
+    const kept = current.enabled.filter((id) => found.plugins.has(id));
+    if (kept.length !== current.enabled.length) store.set("plugins", { ...current, enabled: kept });
+  }
+  forgetMissing();
   const revisions = new Map(); // id -> number, bumped by reload()
   const running = new Map(); // id -> { mod, native }
   const nativeErrors = new Map();
@@ -258,19 +267,21 @@ function createPluginManager({
 
     // Turning it off stops every external plugin and takes it off the enabled
     // list, so turning it on again never brings one back by itself.
+    // The switch and the folder list change first, so nothing external can
+    // be turned on while the old ones stop. Either way only official ids stay
+    // enabled: a stale external id never comes back on by itself.
     async setDeveloperMode(on) {
-      if (!on) {
-        const externals = [...found.plugins.keys()].filter(isExternal);
-        const current = state();
-        save({ ...current, enabled: current.enabled.filter((id) => !externals.includes(id)) });
-        for (const id of externals) {
-          nativeErrors.delete(id);
-          pageErrors.delete(id);
-          await sync(id);
-        }
-      }
+      const externals = [...found.plugins.keys()].filter(isExternal);
       store.set("developer", { enabled: Boolean(on) });
       rediscover();
+      const current = state();
+      save({ ...current, enabled: current.enabled.filter((id) => found.plugins.get(id)?.source === "official") });
+      for (const id of new Set([...externals, ...running.keys()])) {
+        if (found.plugins.get(id)?.source === "official") continue;
+        nativeErrors.delete(id);
+        pageErrors.delete(id);
+        await serial(id, () => stopNative(id));
+      }
       notify();
     },
 
@@ -281,6 +292,7 @@ function createPluginManager({
       for (const id of [...running.keys()]) await serial(id, () => stopNative(id));
       for (const { result } of found.plugins.values()) if (result.ok) clearRequire(result.manifest.dir);
       rediscover();
+      forgetMissing();
       nativeErrors.clear();
       pageErrors.clear();
       for (const id of found.plugins.keys()) revisions.set(id, (revisions.get(id) ?? 0) + 1);

@@ -46,12 +46,12 @@
   - **Aviso 1:**
     - título "Ligar o modo desenvolvedor?";
     - mensagem "Plugins externos não são revisados.";
-    - detalhe "Um plugin externo roda com acesso total à sua sessão do Teams: pode ler suas conversas, enviar mensagens em seu nome e ver seus arquivos. Só instale plugins de quem você confia.";
+    - detalhe "Um plugin externo roda com acesso total à sua sessão do Teams e ao seu computador: pode ler suas conversas, enviar mensagens em seu nome, ler e gravar seus arquivos e rodar programas. Só instale plugins de quem você confia." (revisado após a revisão final);
     - botões ["Cancelar", "Ligar"], com `defaultId: 0` e `cancelId: 0`.
   - **Aviso 2:**
     - título `Ligar ${name}?`;
     - mensagem "Este plugin tem uma parte nativa.";
-    - detalhe "A parte nativa roda fora da página do Teams, com acesso aos arquivos e à rede do seu computador. Ligue só se você confia em quem fez o plugin.";
+    - detalhe "Além da página do Teams, ele roda código no processo principal do Teamsty, o tempo todo enquanto o app estiver aberto. Ligue só se você confia em quem fez o plugin." (revisado após a revisão final);
     - mesmos botões.
 
 ## Review Focus

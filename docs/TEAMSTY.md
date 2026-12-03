@@ -163,7 +163,7 @@ Cada perfil tem a sua chave e o seu GUID: a página informa à parte nativa quem
 Plugins que não vêm com o app, para quem cria um plugin testar sem recompilar. Ficam em `<userData>/plugins/<id>/` (`~/.config/Teamsty/plugins/` no Linux), e o `id` do `plugin.json` precisa ser igual ao nome da pasta.
 
 - **Modo desenvolvedor:**
-  - Liga na aba **Desenvolvedor** da janela do Teamsty, depois de aceitar um aviso sobre o acesso total à sessão do Teams.
+  - Liga na aba **Desenvolvedor** da janela do Teamsty, depois de aceitar um aviso: um plugin externo tem acesso total à sessão do Teams e ao computador (a parte de página também, porque roda com `require` do Node).
   - Desligado, a pasta nem é lida.
   - Ao desligar, todo plugin externo para e sai da lista de ligados. Religar o modo não religa nenhum.
 - **Na lista de plugins:** os externos aparecem com o selo **Não revisado**.

@@ -467,6 +467,45 @@ describe('teamsty plugin manager', () => {
       assert.deepEqual(log, ['start']);
     });
 
+    it('externo apagado sai da lista de ligados no reload e não volta sozinho', async () => {
+      external('foo', { page: 'page.js' }, { 'page.js': '' });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('foo', true);
+      fs.rmSync(path.join(externalDir, 'foo'), { recursive: true });
+      await mgr.reload();
+      assert.deepEqual(store.data.plugins.enabled, []);
+      external('foo', { native: 'native.js', page: 'page.js' }, { 'native.js': tracked('start'), 'page.js': '' });
+      await mgr.setDeveloperMode(false);
+      await mgr.setDeveloperMode(true);
+      assert.deepEqual(mgr.pagePlugins(), []);
+      await mgr.reload();
+      assert.deepEqual(log, []);
+    });
+
+    it('id ligado sem pasta é esquecido ao iniciar', () => {
+      store.set('developer', { enabled: true });
+      store.set('plugins', { enabled: ['fantasma'], settings: {} });
+      makeExt();
+      assert.deepEqual(store.data.plugins.enabled, []);
+    });
+
+    it('desligar o modo fecha a porta antes de parar os externos', async () => {
+      external('lento', { native: 'native.js' }, {
+        'native.js': nativeSource(`{ start() {}, stop() { return new Promise((r) => setTimeout(r, 300)); } }`),
+      });
+      external('baz', { native: 'native.js' }, { 'native.js': tracked('baz') });
+      const mgr = makeExt();
+      await mgr.setDeveloperMode(true);
+      await mgr.setEnabled('lento', true);
+      const off = mgr.setDeveloperMode(false);
+      await new Promise((r) => setTimeout(r, 50));
+      await assert.rejects(mgr.setEnabled('baz', true), { code: 'invalid' });
+      await off;
+      assert.deepEqual(store.data.plugins.enabled, []);
+      assert.deepEqual(log, []);
+    });
+
     it('safe mode não inicia externo ligado', async () => {
       external('ext', { native: 'native.js', page: 'page.js' }, { 'native.js': tracked('start'), 'page.js': '' });
       store.set('developer', { enabled: true });

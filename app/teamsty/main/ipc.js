@@ -117,12 +117,12 @@ const PLUGIN_CHANNELS = [
 const DEVELOPER_WARNING = {
   title: "Ligar o modo desenvolvedor?",
   message: "Plugins externos não são revisados.",
-  detail: "Um plugin externo roda com acesso total à sua sessão do Teams: pode ler suas conversas, enviar mensagens em seu nome e ver seus arquivos. Só instale plugins de quem você confia.",
+  detail: "Um plugin externo roda com acesso total à sua sessão do Teams e ao seu computador: pode ler suas conversas, enviar mensagens em seu nome, ler e gravar seus arquivos e rodar programas. Só instale plugins de quem você confia.",
 };
 const nativeWarning = (name) => ({
   title: `Ligar ${name}?`,
   message: "Este plugin tem uma parte nativa.",
-  detail: "A parte nativa roda fora da página do Teams, com acesso aos arquivos e à rede do seu computador. Ligue só se você confia em quem fez o plugin.",
+  detail: "Além da página do Teams, ele roda código no processo principal do Teamsty, o tempo todo enquanto o app estiver aberto. Ligue só se você confia em quem fez o plugin.",
 });
 
 const ROOT_PROFILE_NAME = "Conta principal";
