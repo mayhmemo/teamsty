@@ -24,18 +24,19 @@ const OPEN_CAVITY = "M14.0 23.95Q15.96 23.3 17.95 23.95Q18.25 27.5 15.96 27.65Q1
 const ART = [
   "svg", { class: "teamsty-splash", viewBox: "0 0 32 32", fill: "none", "aria-hidden": "true", focusable: "false" },
   ["defs", {},
-    ["clipPath", { id: "teamsty-splash-ear-l" }, ["path", { d: "M8.5 0H14.6V9.6H14.05V11.6H8.5Z" }]],
-    ["clipPath", { id: "teamsty-splash-ear-r" }, ["path", { d: "M17.4 0H24V11.6H17.9V9.6H17.4Z" }]],
-    ["clipPath", { id: "teamsty-splash-head" }, ["path", { d: "M0 0H8.5V11.6L14.05 9.8V9.6H14.6V0H17.4V9.6H17.9V9.8L24 11.6V0H32V32H0Z" }]],
+    ["clipPath", { id: "teamsty-splash-ear-l" }, ["path", { d: "M8 0H14V10H8Z" }]],
+    ["clipPath", { id: "teamsty-splash-ear-r" }, ["path", { d: "M17.95 0H24V10H17.95Z" }]],
+    ["clipPath", { id: "teamsty-splash-head" }, ["path", { d: "M0 13L9 12Q16 7.9 23 12L32 13V32H0Z" }]],
     ["clipPath", { id: "teamsty-splash-eaten" }, ["rect", { class: "tsy-eaten", x: "0", y: "-5", width: "30", height: "10" }]],
     ["clipPath", { id: "teamsty-splash-mouth" }, ["path", { d: OPEN_CAVITY }], ["rect", { x: "17.9", y: "18", width: "14", height: "14" }]],
     ["clipPath", { id: "teamsty-splash-lick" }, ["path", { d: "M8 23.52H12.48C12.48 24.48 13.26 25.26 14.22 25.26C15.18 25.26 15.96 24.48 15.96 23.52C15.96 24.48 16.74 25.26 17.71 25.26C18.67 25.26 19.45 24.48 19.45 23.52H24V31H8Z" }]],
   ],
   ["g", { class: "tsy-body" },
-    // Head stays still; each ear is its own piece, pivoting at its base.
+    // Each ear is its own piece (the emoji ear, lengthened into the head) and
+    // sits behind the head, so its base never shows when it swings.
+    ["g", { class: "tsy-ear-l" }, ["g", { "clip-path": "url(#teamsty-splash-ear-l)" }, ["path", { d: H, fill: SKIN }]], ["path", { d: "M9.48 9.8L10.2 14.5H13.9V9.8Z", fill: SKIN }], ["path", { d: "M11.1298 10.78C11.1898 11.1 11.4598 11.33 11.7898 11.33C12.1698 11.33 12.4698 11.02 12.4698 10.66V4.74C12.4698 4.07 11.9098 3.5 11.2398 3.5C10.7498 3.5 10.4498 3.77 10.3098 3.93C10.1798 4.09 9.95984 4.44 10.0498 4.93L11.1298 10.78Z", fill: "#FF8687" }]],
+    ["g", { class: "tsy-ear-r" }, ["g", { "clip-path": "url(#teamsty-splash-ear-r)" }, ["path", { d: H, fill: SKIN }]], ["path", { d: "M18 9.8V14.5H21.7L22.45 9.8Z", fill: SKIN }], ["path", { d: "M19.4498 4.74V10.65C19.4498 11.02 19.7498 11.33 20.1298 11.33C20.4498 11.33 20.7298 11.1 20.7898 10.78L21.8698 4.94C21.9598 4.45 21.7498 4.1 21.6098 3.94C21.4698 3.78 21.1698 3.5 20.6798 3.5C19.9998 3.5 19.4498 4.07 19.4498 4.74Z", fill: "#FF8687" }]],
     ["g", { "clip-path": "url(#teamsty-splash-head)" }, ["path", { d: H, fill: SKIN }]],
-    ["g", { class: "tsy-ear-l", "clip-path": "url(#teamsty-splash-ear-l)" }, ["path", { d: H, fill: SKIN }], ["path", { d: "M11.1298 10.78C11.1898 11.1 11.4598 11.33 11.7898 11.33C12.1698 11.33 12.4698 11.02 12.4698 10.66V4.74C12.4698 4.07 11.9098 3.5 11.2398 3.5C10.7498 3.5 10.4498 3.77 10.3098 3.93C10.1798 4.09 9.95984 4.44 10.0498 4.93L11.1298 10.78Z", fill: "#FF8687" }]],
-    ["g", { class: "tsy-ear-r", "clip-path": "url(#teamsty-splash-ear-r)" }, ["path", { d: H, fill: SKIN }], ["path", { d: "M19.4498 4.74V10.65C19.4498 11.02 19.7498 11.33 20.1298 11.33C20.4498 11.33 20.7298 11.1 20.7898 10.78L21.8698 4.94C21.9598 4.45 21.7498 4.1 21.6098 3.94C21.4698 3.78 21.1698 3.5 20.6798 3.5C19.9998 3.5 19.4498 4.07 19.4498 4.74Z", fill: "#FF8687" }]],
     ["path", { d: "M2.50013 21C2.22399 21 2.00013 21.2239 2.00013 21.5C2.00013 21.7761 2.22399 22 2.50013 22H9.50013C9.77627 22 10.0001 21.7761 10.0001 21.5C10.0001 21.2239 9.77627 21 9.50013 21H2.50013Z", fill: "#B4ACBC" }],
     ["path", { d: "M9.63749 23.9808C9.90301 23.9049 10.0568 23.6282 9.98089 23.3626C9.90503 23.0971 9.62829 22.9434 9.36277 23.0192L2.36277 25.0192C2.09725 25.0951 1.9435 25.3718 2.01937 25.6374C2.09523 25.9029 2.37197 26.0566 2.63749 25.9808L9.63749 23.9808Z", fill: "#B4ACBC" }],
     ["path", { d: "M22.0001 21.5C22.0001 21.2239 22.224 21 22.5001 21H29.5001C29.7763 21 30.0001 21.2239 30.0001 21.5C30.0001 21.7761 29.7763 22 29.5001 22H22.5001C22.224 22 22.0001 21.7761 22.0001 21.5Z", fill: "#B4ACBC" }],
