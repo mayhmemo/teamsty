@@ -26,7 +26,8 @@
   const SERVER_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
   const SERVER_URL_RE = /^\/decorations\/[A-Za-z0-9._%-]+$/;
 
-  const NOT_CONFIGURED = 'Servidor não configurado. Defina o endereço em "Opções" da extensão.';
+  const NOT_CONFIGURED = 'Servidor não configurado. Defina o endereço nas opções (chave e servidor).';
+  const MAX_SERVER_ERROR = 200;
   const KEY_MISMATCH =
     'Seu usuário foi registrado com outra chave (de outra instalação ou navegador). ' +
     'Importe o backup da chave original em Opções, ou mande ao admin o "código do usuário" que está em Opções para ele liberar.';
@@ -131,7 +132,9 @@
       }
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const err = userError(body.error || `HTTP ${res.status}`);
+        // O texto vem de um servidor que o usuário escolheu: só string, e curta.
+        const text = typeof body.error === 'string' && body.error.trim() ? body.error.slice(0, MAX_SERVER_ERROR) : `HTTP ${res.status}`;
+        const err = userError(text);
         err.status = res.status;
         throw err;
       }

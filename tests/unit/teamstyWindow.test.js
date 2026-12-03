@@ -66,6 +66,14 @@ describe('teamsty window', () => {
     assert.equal(navigate('https://exemplo.com/'), true);
     assert.equal(navigate('file:///etc/passwd'), true);
     assert.equal(navigate('teamsty-plugin://decor/options.html?profile=p1'), false);
+    const from = (frameUrl, url) => {
+      let blocked = false;
+      win.webContents.emit('will-frame-navigate', { url, isMainFrame: false, frame: { url: frameUrl }, preventDefault: () => { blocked = true; } });
+      return blocked;
+    };
+    assert.equal(from('teamsty-plugin://decor/popup.html', 'teamsty-plugin://decor/options.html?profile=p1'), false);
+    assert.equal(from('teamsty-plugin://decor/popup.html', 'teamsty-plugin://outro/painel.html'), true, 'um painel não vira o de outro plugin');
+    assert.equal(from('about:blank', 'teamsty-plugin://outro/painel.html'), false, 'a janela abre o painel num iframe novo');
     assert.equal(navigate('https://exemplo.com/', true), false, 'o quadro principal fica com o will-navigate');
   });
 

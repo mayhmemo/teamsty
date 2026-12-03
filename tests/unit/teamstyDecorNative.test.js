@@ -32,6 +32,7 @@ describe('teamsty decor native', () => {
   let requests;
   let methods;
 
+  let clock;
   function start() {
     methods = null;
     const ctx = {
@@ -48,7 +49,7 @@ describe('teamsty decor native', () => {
       cacheDir: path.join(tmp, 'cache'),
       log: { info() {}, warn() {}, error() {} },
     };
-    native.start(ctx);
+    native.start(ctx, { now: () => clock });
   }
 
   const call = (method, msg, { profile = 'default', source = 'panel' } = {}) => {
@@ -65,6 +66,7 @@ describe('teamsty decor native', () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'teamsty-decor-'));
     emitted = [];
     requests = [];
+    clock = 1_000_000;
     start();
   });
   afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -116,6 +118,18 @@ describe('teamsty decor native', () => {
     assert.equal(mine.live, true);
     const { hashUserId } = require(path.join(DECOR, 'lib', 'ids.js'));
     assert.equal(mine.code, await hashUserId(GUID));
+  });
+
+  it('GUID sem notícia da página expira (saiu da conta ou fechou o Teams)', async () => {
+    await call('setServer', { apiBase: SERVER });
+    await call('me', GUID, { source: 'page' });
+    clock += 9 * 60_000;
+    assert.deepEqual(await call('whoami', {}), { guid: GUID });
+    clock += 2 * 60_000;
+    assert.deepEqual(await call('whoami', {}), { guid: null });
+    await rejectsUser(call('setDecoration', { decorationId: 'aro-roxo' }), 'Abra o Teams neste perfil para escolher sua decoração.');
+    await call('me', GUID, { source: 'page' });
+    assert.deepEqual(await call('whoami', {}), { guid: GUID });
   });
 
   it('me ignora GUID inválido', async () => {

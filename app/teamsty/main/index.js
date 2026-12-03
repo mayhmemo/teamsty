@@ -62,7 +62,7 @@ function init({ app, ipcMain, config, profiles } = {}) {
     profiles,
     dialog,
     clipboard,
-    writeFile: (file, text) => require("node:fs/promises").writeFile(file, text, { mode: 0o600 }),
+    writeFile: require("./files").writePrivate,
   });
   require("./pageIpc").registerPageIpc({
     ipcMain,

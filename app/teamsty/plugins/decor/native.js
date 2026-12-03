@@ -10,6 +10,8 @@ const { createImageStore } = require("./native/imageStore.js");
 
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_BACKUP = 10_000;
+// A página reenvia o GUID a cada 5 min; sem notícia por mais que isso, a conta saiu ou o Teams fechou.
+const GUID_TTL_MS = 10 * 60_000;
 const PAGE_AND_PANEL = new Set(["lookup", "decorationImage"]);
 const NEEDS_GUID = new Set(["getMine", "setDecoration", "removeDecoration"]);
 const MIME = { ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif" };
@@ -42,14 +44,18 @@ function builtinCatalog() {
   });
 }
 
-function start(ctx) {
-  const guids = new Map();
+function start(ctx, { now = Date.now } = {}) {
+  const guids = new Map(); // perfil -> { guid, at }
+  const guidOf = (profile) => {
+    const entry = guids.get(profile);
+    return entry && now() - entry.at < GUID_TTL_MS ? entry.guid : null;
+  };
   const identities = new Map();
 
   const service = createDecorService({
     fetch: ctx.fetch,
     defaultApiBase: "",
-    now: Date.now,
+    now,
     settings: {
       get: (key) => ctx.storage.get(key),
       set: (key, value) => ctx.storage.set(key, value),
@@ -71,7 +77,7 @@ function start(ctx) {
           save: (pair) => keyStore.save(pair).catch(secretsError),
         },
         ownHash: { get: () => storage.get("ownHash", null), set: (hash) => storage.set("ownHash", hash) },
-        findGuid: async () => guids.get(profile) ?? null,
+        findGuid: async () => guidOf(profile),
       }));
     }
     return identities.get(profile);
@@ -104,13 +110,13 @@ function start(ctx) {
   };
   methods.whoami = async (call) => {
     if (!fromPanel(call)) throw userError(ONLY_PANEL);
-    return { guid: guids.get(call.caller.profileId) ?? null };
+    return { guid: guidOf(call.caller.profileId) };
   };
   // A página informa o GUID de quem está logado naquele perfil.
   methods.me = async (call, guid) => {
     if (fromPanel(call)) throw userError(ONLY_TEAMS);
     if (typeof guid !== "string" || !GUID_RE.test(guid)) return false;
-    guids.set(call.caller.profileId, guid);
+    guids.set(call.caller.profileId, { guid, at: now() });
     return true;
   };
 

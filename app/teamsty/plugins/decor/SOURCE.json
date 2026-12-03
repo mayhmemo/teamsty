@@ -1,6 +1,6 @@
 {
   "repo": "teams-decor",
-  "commit": "b54d87dbd0be4ec781cbc308de7f04fa95e62828",
+  "commit": "43d9098f9bbe87b1025cba2b89e63e4075e1843a",
   "version": "0.2.5",
   "files": {
     "decorations/aro-dourado.svg": "0cecd3b9e665e4a4d255dca6420ce3a3c0ca747db68ee42cd7779f54b2a2f1d3",
@@ -18,7 +18,7 @@
     "lib/page-core.js": "af5cff8e2d0425714baa3d8f9723bf1dcbc2f5aa4786d6efd1b0d7c7e7c3e11f",
     "lib/popup-list.js": "a4eec96b5dc138ba92db38591f00f396c9319543fef4df35b758465ddbd81806",
     "lib/server.js": "7cb26c41a106cb936a3c35130a3313a9c52814f5f871a7d6b84664c60dc69465",
-    "lib/service.js": "c6da914c37d076a6c74d58e90f99c3f78d5c6072d1af5bb8b1f6e0a69e85147a",
+    "lib/service.js": "555c7b6b98b5379c5da90de3b51765df6bdc62974b1082080a1e87410ace00b7",
     "lib/signing.js": "a430e897aa5ac7271d8d570a52c795a0ae97acf46fc27fd490bb4c5ecab2a063",
     "options.html": "b27cf20f9e8964b2a082937178d06d8ca81b89a8cc7e7f06cbe02a80db44936e",
     "options.js": "4fd440059ebb0ad19b24d2920f82f221cd0198327388c3165840ea7ef0631ebf",

@@ -16,6 +16,14 @@ function isPluginPanel(url) {
   }
 }
 
+function hostOf(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
 function isHttps(url) {
   try {
     return new URL(url).protocol === "https:";
@@ -64,7 +72,12 @@ function createWindowManager({ BrowserWindow, shell }) {
       openExternal(url);
     });
     current.webContents.on("will-frame-navigate", (details) => {
-      if (!details.isMainFrame && !isPluginPanel(details.url)) details.preventDefault();
+      if (details.isMainFrame) return;
+      // A panel may move between its own pages, never to another plugin's
+      // (the window's relay stays bound to the plugin that was opened).
+      const from = details.frame?.url;
+      const sameOrNew = !isPluginPanel(from) || hostOf(from) === hostOf(details.url);
+      if (!isPluginPanel(details.url) || !sameOrNew) details.preventDefault();
     });
 
     const closeWithParent = () => {
