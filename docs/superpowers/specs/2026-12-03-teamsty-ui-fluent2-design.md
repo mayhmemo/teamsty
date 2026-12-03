@@ -44,3 +44,7 @@ A janela do Teamsty (`app/teamsty/settings-ui/`) deve parecer parte do Microsoft
 ## Fica para o builder
 
 Valores exatos de cada token e estado (tirados do Fluent 2 / `@fluentui/tokens`), quais ícones exatos do Fluent System Icons, a marcação mínima a acrescentar no HTML e no `el()` do `app.js` para ícones e títulos de seção. Testes existentes (`teamstyWindow`, `teamstyPanelHost`, `teamstySeams`) seguem verdes; a conferência visual é manual, no app empacotado, em claro e escuro.
+
+## Revisão após a conferência (2026-12-03)
+
+O usuário mandou a captura da tela de Configurações do Teams como referência. A janela passa a seguir aquele layout: cabeçalho no topo de cada coluna, navegação compacta com o item ativo em fundo + borda (sem barra lateral) e "Sobre" no rodapé, conteúdo em cartões com borda (ícone, título, descrição) e linhas texto à esquerda / controle à direita, interruptor com o estado em texto ("Ligado"/"Desligado"). Detalhes na Task 5 do plano.

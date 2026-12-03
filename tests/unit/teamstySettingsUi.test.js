@@ -230,3 +230,48 @@ describe('teamsty settings ui: ajustes da revisão', () => {
     assert.match(sep, /border-top:\s*2px solid var\(--colorNeutralStroke1\)/);
   });
 });
+
+describe('teamsty settings ui: layout do Teams', () => {
+  const html = read('index.html');
+  const css = read('style.css');
+  const app = read('app.js');
+  const panel = (id) => {
+    const start = html.indexOf(`<section id="${id}"`);
+    return html.slice(start, html.indexOf('</section>', start));
+  };
+
+  it('cabeçalho nas duas colunas, título da seção no conteúdo', () => {
+    assert.equal((html.match(/class="pane-header"/g) ?? []).length, 2);
+    assert.match(html, /<h1 id="page-title" class="page-title">Plugins<\/h1>/);
+    assert.match(app, /\$\("page-title"\)\.textContent/);
+  });
+
+  it('Sobre é a última aba, no rodapé da navegação', () => {
+    const tabs = [...html.matchAll(/<button role="tab"[^>]*>/g)].map((m) => m[0]);
+    assert.equal(tabs.length, 4);
+    assert.match(tabs.at(-1), /id="tab-sobre"/);
+    assert.match(tabs.at(-1), /\bnav-bottom\b/);
+  });
+
+  it('cada seção é feita de cartões', () => {
+    for (const id of ['panel-temas', 'panel-dev', 'panel-sobre']) assert.match(panel(id), /class="card\b/, id);
+    assert.match(app, /className: "plugin card"/);
+  });
+
+  it('interruptor com estado em texto', () => {
+    const switches = (html.match(/class="switch"/g) ?? []).length;
+    assert.ok(switches >= 2);
+    assert.equal((html.match(/class="switch-state" aria-hidden="true"/g) ?? []).length, switches);
+    assert.match(app, /switch-state/);
+    assert.match(css, /:has\(\.switch:checked\)\s+\.switch-state::after\s*\{[^}]*"Ligado"/);
+    assert.match(css, /\.switch-state::after\s*\{[^}]*"Desligado"/);
+  });
+
+  it('item ativo sem barra lateral e cartão sem sombra', () => {
+    assert.doesNotMatch(css, /\.nav-item\[aria-selected="true"\]::before/);
+    const card = css.match(/(?:^|\n)\.card\s*\{([^}]*)\}/);
+    assert.ok(card);
+    assert.doesNotMatch(card[1], /box-shadow/);
+    assert.match(card[1], /border:\s*1px solid/);
+  });
+});

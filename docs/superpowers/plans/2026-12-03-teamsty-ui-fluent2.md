@@ -230,3 +230,15 @@ git commit -m "feat(teamsty): componentes Fluent 2 na janela"
   - janela estreitada (<560px): navegação só com ícones;
   - modo seguro (`--teamsty-safe-mode`): barra de aviso amarela no topo do conteúdo.
 - [ ] **Step 4: Com o OK explícito do usuário**, push de `teamsty/ui-fluent2` e PR para `main` (merge commit, CI verde); merge só com o OK dele.
+
+### Task 5: Layout das Configurações do Teams (retorno da conferência)
+
+Na conferência o usuário mandou a captura da tela de Configurações do Teams e pediu a janela mais parecida com ela. Referência:
+- Cabeçalho no topo de cada coluna (barra lateral: logo + "Teamsty"; conteúdo: título da seção, `#page-title`, atualizado ao trocar de aba), com divisória embaixo; divisória vertical entre as colunas.
+- Navegação compacta (32px), sem negrito; item ativo com fundo + borda fina e ícone na cor da marca, sem barra lateral; "Sobre" no rodapé (`.nav-bottom`).
+- Conteúdo em cartões (`.card`, borda fina, sem sombra) com cabeçalho `.card-header` (ícone, `.card-title`, `.card-desc`) e linhas `.setting-row` (texto à esquerda, controle à direita), recuadas no alinhamento do título.
+- Interruptores à direita com o estado em texto: `.switch-field` = `.switch-state` (aria-hidden, "Ligado"/"Desligado" por CSS com `:has(.switch:checked)`) + `.switch`.
+- Plugins: cada plugin é um cartão (ícone, nome + selo, descrição/meta/erro; interruptor no cabeçalho à direita; botões e configurações nas linhas). Temas: cartão da lista (ações, formulário, linhas nome/meta à esquerda, ferramentas + interruptor à direita) e cartão do QuickCSS. Desenvolvedor: cartão do modo (linha com interruptor, pasta, botões, ignorados) e cartão de logs. Sobre: cartão de versão e cartão de links.
+- Novos ícones: `link`, `document`, `color`.
+
+Testes (`describe('teamsty settings ui: layout do Teams')`): dois `.pane-header` e `id="page-title"`; "Sobre" é o último `role="tab"` e tem `nav-bottom`; cada tabpanel tem `class="card`; nº de `class="switch"` no HTML = nº de `switch-state`, e `app.js` cria `switch-state`; CSS tem `:has(.switch:checked) .switch-state::after` com "Ligado"; sem `.nav-item[aria-selected="true"]::before`; `.card` sem `box-shadow`.
